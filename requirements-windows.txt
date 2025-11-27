@@ -1,0 +1,226 @@
+# requirements-windows.txt
+# Sistema de Gestión de Boletas - WINDOWS DEVELOPMENT
+# Compatible con: Python 3.11, 3.12, 3.13 en Windows
+# Versión: 4.3 - Optimizado para desarrollo en Windows
+# Última actualización: Enero 2025
+
+# ============================================================================
+# RECOMENDACIÓN: Usar Python 3.11.9 o 3.12.7
+# Si usas Python 3.13, puede requerir Visual C++ Build Tools
+# ============================================================================
+
+# ============================================================================
+# FRAMEWORK WEB
+# ============================================================================
+Flask==3.1.0
+Werkzeug==3.1.0
+Flask-CORS==5.0.0
+
+# ============================================================================
+# BASE DE DATOS
+# ============================================================================
+SQLAlchemy==2.0.35
+Flask-SQLAlchemy==3.1.1
+Flask-Migrate==4.0.7
+alembic==1.13.3
+
+# MySQL - Solo PyMySQL para Windows (evita problemas de compilación)
+PyMySQL==1.1.1
+
+# ============================================================================
+# OCR Y PROCESAMIENTO DE IMÁGENES
+# ============================================================================
+pytesseract==0.3.13
+
+# Pillow - versión con wheels para Windows
+Pillow==10.4.0
+
+# NumPy - Usar versión que tenga wheels para tu Python
+# Python 3.11/3.12: cualquier versión funciona
+# Python 3.13: usar la última disponible
+numpy>=1.24.0,<2.0.0
+
+# OpenCV - Versión headless (sin GUI)
+opencv-python-headless>=4.8.0,<5.0.0
+
+# PDF a imagen
+pdf2image==1.17.0
+
+# ============================================================================
+# PROCESAMIENTO DE PDFs
+# ============================================================================
+PyPDF2==3.0.1
+pdfplumber==0.11.4
+pypdf>=5.0.0
+pdfminer.six==20231228
+
+# ============================================================================
+# PROCESAMIENTO DE CDR (CorelDRAW) - Windows Compatible
+# ============================================================================
+python-magic-bin==0.4.14  # Incluye libmagic.dll para Windows
+python-magic==0.4.27
+
+# SVG (svglib funciona sin Cairo en Windows)
+svglib==1.5.1
+reportlab>=4.2.0
+
+# Metadatos
+exifread>=3.0.0
+
+# ============================================================================
+# PROCESAMIENTO DE XML
+# ============================================================================
+lxml>=5.0.0
+xmltodict==0.14.2
+defusedxml==0.7.1
+beautifulsoup4>=4.12.0
+
+# ============================================================================
+# ARCHIVOS COMPRIMIDOS
+# ============================================================================
+rarfile==4.2
+py7zr>=0.21.0
+
+# ============================================================================
+# CONVERSIÓN Y EXTRACCIÓN DE TEXTO
+# ============================================================================
+python-docx>=1.1.0
+openpyxl>=3.1.0
+
+# ============================================================================
+# UTILIDADES
+# ============================================================================
+chardet>=5.2.0
+charset-normalizer>=3.4.0
+python-dateutil>=2.9.0
+python-dotenv>=1.0.0
+validators>=0.34.0
+
+# ============================================================================
+# API Y SERIALIZACIÓN
+# ============================================================================
+marshmallow>=3.23.0
+
+# ============================================================================
+# SEGURIDAD
+# ============================================================================
+Flask-WTF>=1.2.0
+cryptography>=43.0.0
+
+# ============================================================================
+# RATE LIMITING Y CACHE
+# ============================================================================
+Flask-Limiter>=3.8.0
+Flask-Caching>=2.3.0
+
+# ============================================================================
+# TAREAS ASÍNCRONAS
+# ============================================================================
+celery>=5.4.0
+redis>=5.2.0
+
+# ============================================================================
+# RETRY Y RESILENCIA
+# ============================================================================
+tenacity>=9.0.0
+backoff>=2.2.0
+
+# ============================================================================
+# TESTING
+# ============================================================================
+pytest>=8.3.0
+pytest-flask>=1.3.0
+pytest-cov>=6.0.0
+pytest-asyncio>=0.24.0
+pytest-mock>=3.14.0
+
+# ============================================================================
+# DESARROLLO
+# ============================================================================
+ipython>=8.20.0
+
+# ============================================================================
+# PRODUCCIÓN - Windows
+# ============================================================================
+# Waitress es el servidor WSGI para Windows
+waitress>=3.0.0
+gevent>=24.11.0
+
+# ============================================================================
+# MONITORING Y LOGGING
+# ============================================================================
+sentry-sdk[flask]>=2.18.0
+python-json-logger>=3.1.0
+
+# ============================================================================
+# HERRAMIENTAS CLI
+# ============================================================================
+click>=8.1.0
+rich>=13.9.0
+tqdm>=4.67.0
+
+# ============================================================================
+# ASYNC SUPPORT
+# ============================================================================
+aiofiles>=24.1.0
+
+# ============================================================================
+# METRICS
+# ============================================================================
+prometheus-client>=0.21.0
+prometheus-flask-exporter>=0.23.1
+
+# ============================================================================
+# INSTALACIÓN EN WINDOWS
+# ============================================================================
+#
+# REQUISITOS PREVIOS:
+# -------------------
+# 1. Python 3.11.9 o 3.12.7 (recomendado)
+#    Descargar: https://www.python.org/downloads/
+#    ⚠️ Marcar "Add Python to PATH" durante instalación
+#
+# 2. Tesseract OCR
+#    Descargar: https://github.com/UB-Mannheim/tesseract/wiki
+#    Durante instalación:
+#    - Marcar "Spanish language data"
+#    - Marcar "Add to system PATH"
+#
+# 3. Poppler (para pdf2image)
+#    Descargar: https://github.com/oschwartz10612/poppler-windows/releases
+#    Extraer a C:\poppler
+#    Agregar C:\poppler\bin a PATH del sistema
+#
+# INSTALACIÓN:
+# ------------
+# 1. Crear entorno virtual:
+#    python -m venv venv
+#
+# 2. Activar entorno:
+#    venv\Scripts\activate
+#
+# 3. Actualizar pip:
+#    pip install --upgrade pip setuptools wheel
+#
+# 4. Instalar dependencias:
+#    pip install -r requirements-windows.txt
+#
+# VERIFICACIÓN:
+# -------------
+# python -c "import numpy, cv2, flask, pymysql; print('✅ OK')"
+#
+# ============================================================================
+# NOTAS IMPORTANTES
+# ============================================================================
+#
+# - NO usar mysqlclient en Windows (difícil de compilar)
+# - PyMySQL es 100% Python, funciona perfecto
+# - python-magic-bin incluye libmagic.dll (no necesita instalación externa)
+# - Cairo/CairoSVG NO se instala (problemático en Windows, no es crítico)
+# - Waitress en lugar de Gunicorn (Gunicorn no funciona en Windows)
+#
+# Si tienes Python 3.13 y errores:
+# - Instalar Visual C++ Build Tools, O
+# - Cambiar a Python 3.11/3.12 (más fácil)
+#
+# ============================================================================

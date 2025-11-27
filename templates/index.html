@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Inicio - SysVouche{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-4">
+        <div class="jumbotron bg-light p-2 rounded-1">
+            <div class="mt-1">
+                <a href="{{ url_for('upload_page') }}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-upload"></i> Subir Comprobantes
+                </a>
+                <a href="{{ url_for('search_page') }}" class="btn btn-outline-primary btn-lg">
+                    <i class="fas fa-search"></i> Buscar
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-md-6 mb-4">
+        <div class="card h-100 border-primary">
+            <div class="card-body text-center">
+                <i class="fas fa-upload fa-3x text-primary mb-3"></i>
+                <h5 class="card-title">Subir Archivos</h5>
+                <p class="card-text">Sube comprobantes en formato PDF, XML, imágenes o archivos comprimidos.</p>
+                <a href="{{ url_for('upload_page') }}" class="btn btn-primary">Ir a Subir</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+        <div class="card h-100 border-success">
+            <div class="card-body text-center">
+                <i class="fas fa-search fa-3x text-success mb-3"></i>
+                <h5 class="card-title">Buscar Comprobantes</h5>
+                <p class="card-text">Busca y filtra comprobantes por RUC, tipo de documento, fecha y más.</p>
+                <a href="{{ url_for('search_page') }}" class="btn btn-success">Ir a Buscar</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card bg-light">
+        </div>
+    </div>
+</div>
+{% endblock %}

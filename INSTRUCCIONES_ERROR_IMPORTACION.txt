@@ -1,0 +1,181 @@
+╔══════════════════════════════════════════════════════════════════════════╗
+║                                                                          ║
+║           ⚠️  ERROR: cannot import name 'create_app' from 'app'         ║
+║                                                                          ║
+╚══════════════════════════════════════════════════════════════════════════╝
+
+═══════════════════════════════════════════════════════════════════════════
+🔍 DIAGNÓSTICO
+═══════════════════════════════════════════════════════════════════════════
+
+Este error ocurre cuando:
+1. La carpeta app/ no está en el lugar correcto
+2. El archivo app/__init__.py está vacío o corrupto
+3. El directorio actual no es la raíz del proyecto
+4. Hay archivos .pyc corruptos
+
+═══════════════════════════════════════════════════════════════════════════
+✅ SOLUCIÓN 1: DIAGNÓSTICO AUTOMÁTICO
+═══════════════════════════════════════════════════════════════════════════
+
+Ejecuta el script de diagnóstico:
+
+    python diagnostico.py
+
+Este te dirá exactamente qué falta o está mal configurado.
+
+═══════════════════════════════════════════════════════════════════════════
+✅ SOLUCIÓN 2: VERIFICACIÓN MANUAL
+═══════════════════════════════════════════════════════════════════════════
+
+1. Verifica que estás en la carpeta correcta:
+
+   cd SysVouche_FINAL
+   dir
+
+   Debes ver:
+   ✅ app/
+   ✅ run.py
+   ✅ .env
+   ✅ requirements.txt
+
+2. Verifica que app/__init__.py existe y no está vacío:
+
+   dir app\__init__.py
+   
+   # Debe mostrar un archivo de ~3-4 KB
+
+3. Verifica el contenido:
+
+   type app\__init__.py | findstr "create_app"
+   
+   # Debe mostrar: def create_app(config_class=None):
+
+═══════════════════════════════════════════════════════════════════════════
+✅ SOLUCIÓN 3: LIMPIAR CACHE DE PYTHON
+═══════════════════════════════════════════════════════════════════════════
+
+A veces archivos .pyc corruptos causan este error:
+
+    # Eliminar cache
+    Remove-Item -Recurse -Force app\__pycache__
+    Remove-Item -Recurse -Force app\models\__pycache__
+    Remove-Item -Recurse -Force app\api\__pycache__
+    Remove-Item -Recurse -Force app\services\__pycache__
+    Remove-Item -Recurse -Force app\utils\__pycache__
+
+    # Intentar de nuevo
+    python run.py
+
+═══════════════════════════════════════════════════════════════════════════
+✅ SOLUCIÓN 4: VERIFICAR ESTRUCTURA COMPLETA
+═══════════════════════════════════════════════════════════════════════════
+
+Tu estructura debe verse así:
+
+SysVouche_FINAL/
+├── app/
+│   ├── __init__.py          ⬅️ DEBE EXISTIR Y TENER create_app()
+│   ├── models/
+│   │   ├── __init__.py
+│   │   ├── client_ruc.py
+│   │   ├── boleta.py
+│   │   └── archivo.py
+│   ├── api/
+│   │   ├── __init__.py
+│   │   └── ... (otros archivos)
+│   ├── services/
+│   │   ├── __init__.py
+│   │   └── ... (otros archivos)
+│   └── utils/
+│       ├── __init__.py
+│       └── timezone_utils.py
+├── templates/
+│   ├── base.html
+│   ├── index.html
+│   ├── upload.html
+│   └── search.html
+├── static/
+├── config/
+├── migrations/
+├── run.py                   ⬅️ PUNTO DE ENTRADA
+├── .env
+├── requirements.txt
+└── venv/
+
+═══════════════════════════════════════════════════════════════════════════
+✅ SOLUCIÓN 5: RECREAR ENTORNO VIRTUAL
+═══════════════════════════════════════════════════════════════════════════
+
+Si nada funciona, recrea el entorno virtual:
+
+    # Desactivar y eliminar
+    deactivate
+    Remove-Item -Recurse -Force venv
+
+    # Crear nuevo
+    python -m venv venv
+    .\venv\Scripts\activate
+
+    # Reinstalar
+    pip install --upgrade pip
+    pip install pytz==2024.1
+    pip install -r requirements.txt
+
+    # Ejecutar
+    python run.py
+
+═══════════════════════════════════════════════════════════════════════════
+✅ SOLUCIÓN 6: VERIFICAR QUE NO FALTAN ARCHIVOS
+═══════════════════════════════════════════════════════════════════════════
+
+Verifica que estos archivos __init__.py existan:
+
+    dir app\__init__.py
+    dir app\models\__init__.py
+    dir app\api\__init__.py
+    dir app\services\__init__.py
+    dir app\utils\__init__.py
+
+Todos deben existir (pueden estar vacíos excepto app\__init__.py).
+
+═══════════════════════════════════════════════════════════════════════════
+⚠️  SI EXTRAÍSTE MAL EL TAR.GZ
+═══════════════════════════════════════════════════════════════════════════
+
+Si usaste tar en Windows y hay problemas:
+
+1. Asegúrate de tener la estructura correcta:
+   
+   cd SysVouche_FINAL
+   # No: cd SysVouche_FINAL\SysVouche_FINAL
+
+2. Verifica que app/ está en la raíz:
+   
+   dir app
+   # Debe mostrar: __init__.py, models, api, services, utils
+
+3. Si la estructura es diferente, reorganiza los archivos.
+
+═══════════════════════════════════════════════════════════════════════════
+🆘 ÚLTIMA OPCIÓN: REINSTALACIÓN LIMPIA
+═══════════════════════════════════════════════════════════════════════════
+
+Si nada funciona:
+
+1. Elimina TODA la carpeta SysVouche_FINAL
+2. Extrae de nuevo el tar.gz
+3. Verifica la estructura con: python diagnostico.py
+4. Crea el venv desde cero
+5. Instala dependencias
+6. Ejecuta
+
+═══════════════════════════════════════════════════════════════════════════
+
+🔍 PARA MÁS AYUDA:
+
+1. Ejecuta: python diagnostico.py
+2. Copia el resultado completo
+3. Envíame la salida para diagnóstico detallado
+
+═══════════════════════════════════════════════════════════════════════════

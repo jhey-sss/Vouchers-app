@@ -1,0 +1,1417 @@
+{% extends "base.html" %}
+
+{% block title %}Buscar - SysVouche{% endblock %}
+
+{% block extra_css %}
+<style>
+.file-item {
+    transition: all 0.2s ease;
+}
+.file-item:hover {
+    background-color: #f8f9fa;
+}
+.validation-error {
+    border-color: #dc3545 !important;
+    background-color: #fff5f5;
+}
+.validation-success {
+    border-color: #28a745 !important;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4">
+            <i class="fas fa-search me-2"></i>
+            Buscar Boletas
+        </h2>
+    </div>
+</div>
+
+<div class="row">
+    <!-- FILTROS CON APLICACIÓN AUTOMÁTICA -->
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-filter me-2"></i>
+                    Filtros de Búsqueda
+                </h5>
+            </div>
+            <div class="card-body">
+                <form id="searchForm">
+                    <!-- Tipo de RUC con validación -->
+                    <div class="mb-3">
+                        <label for="tipoRucFilter" class="form-label">
+                            <i class="fas fa-id-card me-1"></i>
+                            Tipo de RUC
+                        </label>
+                        <select class="form-select" id="tipoRucFilter" onchange="applyFiltersAuto()">
+                            <option value="">Todos los tipos</option>
+                            <option value="RUC10">🔵 RUC10 - Persona Natural</option>
+                            <option value="RUC20">🟢 RUC20 - Persona Jurídica</option>
+                        </select>
+                        <small class="text-muted" id="tipoRucInfo"></small>
+                    </div>
+                    
+                    <!-- Tipo de Documento con validación dinámica -->
+                    <div class="mb-3">
+                        <label for="tipoDocumentoFilter" class="form-label">
+                            <i class="fas fa-file-invoice me-1"></i>
+                            Tipo de Documento
+                        </label>
+                        <select class="form-select" id="tipoDocumentoFilter" onchange="applyFiltersAuto()">
+                            <option value="">Todos los documentos</option>
+                            <option value="FAC" data-ruc10="true" data-ruc20="true">Factura</option>
+                            <option value="BV" data-ruc10="true" data-ruc20="true">Boleta de Venta</option>
+                            <option value="NC" data-ruc10="true" data-ruc20="true">Nota de Crédito</option>
+                            <option value="ND" data-ruc10="true" data-ruc20="true">Nota de Débito</option>
+                            <option value="GR" data-ruc10="true" data-ruc20="true">Guía de Remisión</option>
+                            <option value="RH" data-ruc10="true" data-ruc20="false">Recibo por Honorarios</option>
+                        </select>
+                        <small class="text-muted" id="tipoDocInfo"></small>
+                    </div>
+                    
+                    <!-- RUC específico con validación -->
+                    <div class="mb-3">
+                        <label for="rucFilter" class="form-label">RUC del Cliente</label>
+                        <input type="text" class="form-control" id="rucFilter" 
+                               placeholder="20123456789" maxlength="11"
+                               oninput="validateRucInput(this); applyFiltersAuto()">
+                        <small class="text-muted" id="rucInfo"></small>
+                    </div>
+                    
+                    <!-- Año -->
+                    <div class="mb-3">
+                        <label for="yearFilter" class="form-label">Año</label>
+                        <select class="form-select" id="yearFilter" onchange="applyFiltersAuto()">
+                            <option value="">Todos los años</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Fechas -->
+                    <div class="mb-3">
+                        <label for="dateFromFilter" class="form-label">Fecha desde</label>
+                        <input type="date" class="form-control" id="dateFromFilter" onchange="applyFiltersAuto()">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="dateToFilter" class="form-label">Fecha hasta</label>
+                        <input type="date" class="form-control" id="dateToFilter" onchange="applyFiltersAuto()">
+                    </div>
+                    
+                    <!-- Nombre de archivo -->
+                    <div class="mb-3">
+                        <label for="filenameFilter" class="form-label">Nombre de archivo</label>
+                        <input type="text" class="form-control" id="filenameFilter" 
+                               placeholder="Buscar..." oninput="debounceSearch()">
+                    </div>
+                    
+                    <!-- Tipo de archivo -->
+                    <div class="mb-3">
+                        <label for="fileTypeFilter" class="form-label">Tipo de archivo</label>
+                        <select class="form-select" id="fileTypeFilter" onchange="applyFiltersAuto()">
+                            <option value="">Todos los tipos</option>
+                            <option value="pdf">PDF</option>
+                            <option value="xml">XML</option>
+                            <option value="cdr">CDR</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Botones -->
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-primary" onclick="performSearch()">
+                            <i class="fas fa-search me-2"></i>
+                            Buscar Ahora
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="clearAllFilters()">
+                            <i class="fas fa-eraser me-2"></i>
+                            Limpiar Todo
+                        </button>
+                    </div>
+                    
+                    <!-- Indicador de filtros activos -->
+                    <div id="activeFilters" class="mt-3"></div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- CLIENTES -->
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0">
+                    <i class="fas fa-building me-2"></i>
+                    Clientes Registrados
+                </h6>
+            </div>
+            <div class="card-body">
+                <div id="clientsList" style="max-height: 500px; overflow-y: auto;">
+                    <div class="text-center">
+                        <div class="spinner-border spinner-border-sm" role="status"></div>
+                        <small class="d-block mt-2">Cargando...</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- RESULTADOS MEJORADOS -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-list me-2"></i>
+                    RESULTADO AÑO FISCAL
+                </h5>   
+                <span id="resultsCount" class="badge bg-light text-dark">0 resultados</span>
+            </div>
+            <div class="card-body">
+                <div id="searchResults">
+                    <div class="text-center text-muted">
+                        <i class="fas fa-search fa-3x mb-3"></i>
+                        <p>Cargando boletas...</p>
+                    </div>
+                </div>
+                
+                <nav id="pagination" class="mt-3" style="display: none;">
+                    <ul class="pagination justify-content-center"></ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODALES -->
+
+<!-- Modal: Ver Detalles -->
+<div class="modal fade" id="boletaModal" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title">
+          <i class="fas fa-file-alt me-2"></i> Detalles de la Boleta
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="boletaModalBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          <i class="fas fa-times me-2"></i> Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Editar Cliente -->
+<div class="modal fade" id="editClientModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-warning">
+        <h5 class="modal-title">
+          <i class="fas fa-edit me-2"></i> Editar Cliente
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="editClientForm">
+          <input type="hidden" id="editClientRuc">
+          <div class="mb-3">
+            <label for="editClientRazon" class="form-label">Razón Social</label>
+            <input type="text" class="form-control" id="editClientRazon" required>
+          </div>
+          <div class="mb-3">
+            <label for="editClientTipoRuc" class="form-label">Tipo de RUC</label>
+            <select class="form-select" id="editClientTipoRuc" required>
+              <option value="RUC10">RUC10 - Persona Natural</option>
+              <option value="RUC20">RUC20 - Persona Jurídica</option>
+            </select>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-warning" onclick="saveClientChanges()">
+          <i class="fas fa-save me-2"></i> Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Editar Boleta -->
+<div class="modal fade" id="editBoletaModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-warning">
+        <h5 class="modal-title">
+          <i class="fas fa-edit me-2"></i> Editar Boleta
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="editBoletaForm">
+          <input type="hidden" id="editBoletaId">
+          <div class="mb-3">
+            <label for="editBoletaNombre" class="form-label">Nombre de Boleta</label>
+            <input type="text" class="form-control" id="editBoletaNombre" required>
+          </div>
+          <div class="mb-3">
+            <label for="editBoletaTipo" class="form-label">Tipo de Documento</label>
+            <select class="form-select" id="editBoletaTipo" required>
+              <option value="FAC">Factura</option>
+              <option value="BV">Boleta de Venta</option>
+              <option value="NC">Nota de Crédito</option>
+              <option value="ND">Nota de Débito</option>
+              <option value="GR">Guía de Remisión</option>
+              <option value="RH">Recibo por Honorarios</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="editBoletaFecha" class="form-label">Fecha de Emisión</label>
+            <input type="date" class="form-control" id="editBoletaFecha" required>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-warning" onclick="saveBoletaChanges()">
+          <i class="fas fa-save me-2"></i> Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Confirmar Eliminación -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title">
+          <i class="fas fa-exclamation-triangle me-2"></i> Confirmar Eliminación
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p id="deleteMessage"></p>
+        <p class="text-muted small">Esta acción marca el registro como inactivo (soft delete).</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+          <i class="fas fa-trash me-2"></i> Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+// ============================================================================
+// VARIABLES GLOBALES
+// ============================================================================
+let currentResults = [];
+let currentPage = 1;
+const resultsPerPage = 10;
+let deleteTarget = null;
+let searchTimeout = null;
+let autoSearchEnabled = true;
+let lastTipoRuc = '';
+
+// Tipos de documento por RUC
+const DOCUMENTOS_POR_RUC = {
+    'RUC10': ['FAC', 'BV', 'NC', 'ND', 'GR', 'RH'],
+    'RUC20': ['FAC', 'BV', 'NC', 'ND', 'GR']
+};
+
+// ============================================================================
+// INICIALIZACIÓN
+// ============================================================================
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('🚀 Inicializando búsqueda mejorada...');
+    setupSearch();
+    loadClients();
+    populateYearFilter();
+    performSearch();
+    setupValidations();
+});
+
+function setupSearch() {
+    document.getElementById('searchForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        performSearch();
+    });
+    
+    console.log('✓ Búsqueda configurada');
+}
+
+function setupValidations() {
+    // Validar tipo de documento según tipo de RUC
+    document.getElementById('tipoRucFilter').addEventListener('change', function() {
+        validateTipoDocumento();
+        updateActiveFilters();
+        lastTipoRuc = document.getElementById('tipoRucFilter').value;
+        console.log('✓ Validaciones configuradas con reinicio automático');
+    });
+    
+    document.getElementById('tipoDocumentoFilter').addEventListener('change', function() {
+        validateTipoDocumento();
+        updateActiveFilters();
+    });
+    
+    console.log('✓ Validaciones configuradas');
+}
+
+// ============================================================================
+// VALIDACIONES
+// ============================================================================
+function validateRucInput(input) {
+    const ruc = input.value;
+    const infoElement = document.getElementById('rucInfo');
+    
+    // Limpiar estilos
+    input.classList.remove('validation-error', 'validation-success');
+    
+    if (!ruc) {
+        infoElement.textContent = '';
+        return;
+    }
+    
+    // Validar longitud
+    if (ruc.length < 11) {
+        input.classList.add('validation-error');
+        infoElement.textContent = `Faltan ${11 - ruc.length} dígitos`;
+        infoElement.className = 'text-danger';
+        return;
+    }
+    
+    // Validar que sean números
+    if (!/^\d+$/.test(ruc)) {
+        input.classList.add('validation-error');
+        infoElement.textContent = 'Solo se permiten números';
+        infoElement.className = 'text-danger';
+        return;
+    }
+    
+    // Validar que empiece con 10 o 20
+    if (!ruc.startsWith('10') && !ruc.startsWith('20')) {
+        input.classList.add('validation-error');
+        infoElement.textContent = 'RUC debe empezar con 10 o 20';
+        infoElement.className = 'text-danger';
+        return;
+    }
+    
+    // Válido
+    input.classList.add('validation-success');
+    const tipoRuc = ruc.startsWith('10') ? 'RUC10 (Persona Natural)' : 'RUC20 (Persona Jurídica)';
+    infoElement.textContent = `✓ ${tipoRuc}`;
+    infoElement.className = 'text-success';
+}
+
+function validateTipoDocumento() {
+    const tipoRuc = document.getElementById('tipoRucFilter').value;
+    const tipoDoc = document.getElementById('tipoDocumentoFilter').value;
+    const infoElement = document.getElementById('tipoDocInfo');
+    const selectElement = document.getElementById('tipoDocumentoFilter');
+    
+    // Limpiar estilos
+    selectElement.classList.remove('validation-error', 'validation-success');
+    
+    if (!tipoRuc || !tipoDoc) {
+        infoElement.textContent = '';
+        return;
+    }
+    
+    // Verificar si el documento es válido para el tipo de RUC
+    const documentosPermitidos = DOCUMENTOS_POR_RUC[tipoRuc];
+    
+    if (!documentosPermitidos.includes(tipoDoc)) {
+        selectElement.classList.add('validation-error');
+        infoElement.textContent = `⚠️ ${tipoDoc} no permitido para ${tipoRuc}`;
+        infoElement.className = 'text-danger';
+        
+        showAlert(`El tipo de documento "${tipoDoc}" no está permitido para ${tipoRuc}`, 'warning');
+    } else {
+        selectElement.classList.add('validation-success');
+        infoElement.textContent = `✓ Válido para ${tipoRuc}`;
+        infoElement.className = 'text-success';
+    }
+}
+
+// ============================================================================
+// FILTROS AUTOMÁTICOS
+// ============================================================================
+function applyFiltersAuto() {
+    if (!autoSearchEnabled) return;
+    
+    // Detectar cambio de Tipo de RUC
+    const currentTipoRuc = document.getElementById('tipoRucFilter').value;
+    
+    if (lastTipoRuc !== currentTipoRuc && lastTipoRuc !== '') {
+        // El tipo de RUC cambió, reiniciar filtros dependientes
+        console.log(`⚡ Tipo RUC cambió de ${lastTipoRuc} a ${currentTipoRuc} - Reiniciando filtros`);
+        resetDependentFilters();
+    }
+    
+    lastTipoRuc = currentTipoRuc;
+    
+    // Cancelar búsqueda pendiente
+    if (searchTimeout) {
+        clearTimeout(searchTimeout);
+    }
+    
+    // Buscar después de 500ms sin cambios
+    searchTimeout = setTimeout(() => {
+        performSearch();
+    }, 500);
+}
+
+function debounceSearch() {
+    // Cancelar búsqueda pendiente
+    if (searchTimeout) {
+        clearTimeout(searchTimeout);
+    }
+    
+    // Buscar después de 500ms sin cambios
+    searchTimeout = setTimeout(() => {
+        performSearch();
+    }, 500);
+}
+
+function resetDependentFilters() {
+    // Reiniciar Tipo de Documento
+    const tipoDocSelect = document.getElementById('tipoDocumentoFilter');
+    tipoDocSelect.value = '';
+    tipoDocSelect.classList.remove('validation-error', 'validation-success');
+    
+    // Reiniciar RUC específico
+    const rucInput = document.getElementById('rucFilter');
+    rucInput.value = '';
+    rucInput.classList.remove('validation-error', 'validation-success');
+    
+    // Limpiar mensajes de validación
+    document.getElementById('tipoDocInfo').textContent = '';
+    document.getElementById('rucInfo').textContent = '';
+    
+    // Limpiar indicadores
+    updateActiveFilters();
+    
+    showAlert('Filtros reiniciados por cambio de Tipo de RUC', 'info');
+}
+
+function updateActiveFilters() {
+    const activeFiltersDiv = document.getElementById('activeFilters');
+    const filters = [];
+    
+    // Tipo de RUC
+    const tipoRuc = document.getElementById('tipoRucFilter').value;
+    if (tipoRuc) {
+        filters.push(`Tipo: ${tipoRuc}`);
+    }
+    
+    // Tipo de Documento
+    const tipoDoc = document.getElementById('tipoDocumentoFilter').value;
+    if (tipoDoc) {
+        filters.push(`Doc: ${tipoDoc}`);
+    }
+    
+    // RUC
+    const ruc = document.getElementById('rucFilter').value;
+    if (ruc) {
+        filters.push(`RUC: ${ruc}`);
+    }
+    
+    // Año
+    const year = document.getElementById('yearFilter').value;
+    if (year) {
+        filters.push(`Año: ${year}`);
+    }
+    
+    // Fechas
+    const dateFrom = document.getElementById('dateFromFilter').value;
+    const dateTo = document.getElementById('dateToFilter').value;
+    if (dateFrom) {
+        filters.push(`Desde: ${dateFrom}`);
+    }
+    if (dateTo) {
+        filters.push(`Hasta: ${dateTo}`);
+    }
+    
+    // Nombre archivo
+    const filename = document.getElementById('filenameFilter').value;
+    if (filename) {
+        filters.push(`Archivo: ${filename}`);
+    }
+    
+    // Tipo archivo
+    const fileType = document.getElementById('fileTypeFilter').value;
+    if (fileType) {
+        filters.push(`Tipo: ${fileType}`);
+    }
+    
+    if (filters.length > 0) {
+        activeFiltersDiv.innerHTML = `
+            <div class="alert alert-info py-2">
+                <small><strong>Filtros activos:</strong> ${filters.join(' • ')}</small>
+            </div>
+        `;
+    } else {
+        activeFiltersDiv.innerHTML = '';
+    }
+}
+
+function clearAllFilters() {
+    document.getElementById('searchForm').reset();
+    
+    // Limpiar estilos de validación
+    document.querySelectorAll('.validation-error, .validation-success').forEach(el => {
+        el.classList.remove('validation-error', 'validation-success');
+    });
+    
+    // Limpiar mensajes
+    document.getElementById('rucInfo').textContent = '';
+    document.getElementById('tipoDocInfo').textContent = '';
+    document.getElementById('tipoRucInfo').textContent = '';
+    
+    // Reiniciar variable de control
+    lastTipoRuc = '';
+    
+    // Actualizar UI
+    updateActiveFilters();
+    
+    // Realizar búsqueda
+    performSearch();
+    
+    showAlert('Todos los filtros han sido limpiados', 'success');
+}
+
+// ============================================================================
+// BÚSQUEDA PRINCIPAL
+// ============================================================================
+async function performSearch() {
+    console.log('🔍 Realizando búsqueda con validación estricta...');
+    
+    try {
+        const resultsDiv = document.getElementById('searchResults');
+        resultsDiv.innerHTML = `
+            <div class="text-center">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2">Buscando boletas...</p>
+            </div>
+        `;
+        
+        const filters = {};
+        
+        // VALIDACIÓN ESTRICTA: Tipo de RUC
+        const tipoRuc = document.getElementById('tipoRucFilter').value;
+        if (tipoRuc) {
+            filters.tipo_ruc = tipoRuc;
+            console.log(`✓ Filtro Tipo RUC: ${tipoRuc}`);
+        }
+        
+        // VALIDACIÓN ESTRICTA: Tipo de Documento
+        const tipoDocumento = document.getElementById('tipoDocumentoFilter').value;
+        if (tipoDocumento) {
+            // Validar que el tipo de documento sea compatible con el tipo de RUC
+            if (tipoRuc) {
+                const documentosPermitidos = DOCUMENTOS_POR_RUC[tipoRuc];
+                
+                if (!documentosPermitidos.includes(tipoDocumento)) {
+                    // Mostrar error y no buscar
+                    showAlert(
+                        `⚠️ El tipo de documento "${tipoDocumento}" no está permitido para ${tipoRuc}. ` +
+                        `Documentos permitidos: ${documentosPermitidos.join(', ')}`,
+                        'danger'
+                    );
+                    
+                    resultsDiv.innerHTML = `
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>Filtros incompatibles</strong><br>
+                            El tipo de documento <strong>${tipoDocumento}</strong> no es válido para <strong>${tipoRuc}</strong>.<br>
+                            <small>Documentos permitidos para ${tipoRuc}: ${documentosPermitidos.join(', ')}</small>
+                        </div>
+                    `;
+                    
+                    document.getElementById('resultsCount').textContent = '0 resultados';
+                    return;
+                }
+            }
+            
+            filters.tipo_documento = tipoDocumento;
+            console.log(`✓ Filtro Tipo Documento: ${tipoDocumento}`);
+        }
+        
+        // VALIDACIÓN ESTRICTA: RUC específico
+        const ruc = document.getElementById('rucFilter').value.trim();
+        if (ruc) {
+            // Validar formato de RUC
+            if (ruc.length !== 11 || !/^\d+$/.test(ruc)) {
+                showAlert('⚠️ El RUC debe tener 11 dígitos numéricos', 'warning');
+                
+                resultsDiv.innerHTML = `
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>RUC inválido</strong><br>
+                        El RUC debe tener exactamente 11 dígitos numéricos.
+                    </div>
+                `;
+                
+                document.getElementById('resultsCount').textContent = '0 resultados';
+                return;
+            }
+            
+            // Validar que el RUC coincida con el tipo de RUC seleccionado
+            if (tipoRuc) {
+                const rucPrefix = ruc.substring(0, 2);
+                const expectedPrefix = tipoRuc === 'RUC10' ? '10' : '20';
+                
+                if (rucPrefix !== expectedPrefix) {
+                    showAlert(
+                        `⚠️ El RUC ${ruc} no corresponde al tipo ${tipoRuc}. ` +
+                        `Los RUC de tipo ${tipoRuc} deben empezar con ${expectedPrefix}.`,
+                        'warning'
+                    );
+                    
+                    resultsDiv.innerHTML = `
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>RUC incompatible</strong><br>
+                            El RUC <strong>${ruc}</strong> no corresponde al tipo <strong>${tipoRuc}</strong>.<br>
+                            <small>Los ${tipoRuc} deben empezar con ${expectedPrefix}.</small>
+                        </div>
+                    `;
+                    
+                    document.getElementById('resultsCount').textContent = '0 resultados';
+                    return;
+                }
+            }
+            
+            filters.ruc = ruc;
+            console.log(`✓ Filtro RUC: ${ruc}`);
+        }
+        
+        // Resto de filtros (sin cambios)
+        const year = document.getElementById('yearFilter').value;
+        if (year) filters.año = year;
+        
+        const dateFrom = document.getElementById('dateFromFilter').value;
+        if (dateFrom) filters.fecha_inicio = dateFrom;
+        
+        const dateTo = document.getElementById('dateToFilter').value;
+        if (dateTo) filters.fecha_fin = dateTo;
+        
+        const filename = document.getElementById('filenameFilter').value.trim();
+        if (filename) filters.nombre_archivo = filename;
+        
+        const fileType = document.getElementById('fileTypeFilter').value;
+        if (fileType) filters.tipo_archivo = fileType;
+        
+        console.log('📋 Filtros aplicados:', filters);
+        updateActiveFilters();
+        
+        const queryParams = new URLSearchParams(filters).toString();
+        const url = `/api/boletas${queryParams ? '?' + queryParams : ''}`;
+        
+        console.log(`🌐 URL de búsqueda: ${url}`);
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+        
+        const data = await response.json();
+        console.log(`✓ Resultados obtenidos: ${data.boletas ? data.boletas.length : 0}`);
+        
+        currentResults = data.boletas || [];
+        currentPage = 1; // Resetear a primera página
+        
+        // FILTRADO ADICIONAL EN EL CLIENTE (por si el backend no filtra correctamente)
+        if (tipoRuc && currentResults.length > 0) {
+            const prefixToFilter = tipoRuc === 'RUC10' ? '10' : '20';
+            currentResults = currentResults.filter(boleta => 
+                boleta.cliente_ruc && boleta.cliente_ruc.startsWith(prefixToFilter)
+            );
+            console.log(`🔍 Filtrado local por ${tipoRuc}: ${currentResults.length} resultados`);
+        }
+        
+        displayResults(currentResults);
+        
+    } catch (error) {
+        console.error('❌ Error en búsqueda:', error);
+        
+        document.getElementById('searchResults').innerHTML = `
+            <div class="alert alert-danger">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <strong>Error en la búsqueda</strong><br>
+                ${error.message}
+            </div>
+        `;
+        
+        document.getElementById('resultsCount').textContent = '0 resultados';
+    }
+}
+
+// ============================================================================
+// MOSTRAR RESULTADOS
+// ============================================================================
+function displayResults(results) {
+    console.log('📊 Mostrando', results.length, 'resultados');
+    
+    const resultsDiv = document.getElementById('searchResults');
+    const resultsCount = document.getElementById('resultsCount');
+    
+    resultsCount.textContent = `${results.length} resultado${results.length !== 1 ? 's' : ''}`;
+    
+    if (results.length === 0) {
+        resultsDiv.innerHTML = `
+            <div class="text-center text-muted">
+                <i class="fas fa-search fa-3x mb-3"></i>
+                <p>No se encontraron boletas</p>
+                <button class="btn btn-outline-primary" onclick="clearAllFilters()">
+                    <i class="fas fa-eraser me-2"></i>
+                    Limpiar Filtros
+                </button>
+            </div>
+        `;
+        document.getElementById('pagination').style.display = 'none';
+        return;
+    }
+    
+    // Paginación
+    const totalPages = Math.ceil(results.length / resultsPerPage);
+    const startIndex = (currentPage - 1) * resultsPerPage;
+    const endIndex = startIndex + resultsPerPage;
+    const paginatedResults = results.slice(startIndex, endIndex);
+    
+    const resultsHTML = paginatedResults.map(boleta => {
+        const archivosCount = boleta.archivos ? boleta.archivos.length : 0;
+        const tipoRucBadge = boleta.cliente_ruc && boleta.cliente_ruc.startsWith('10') ? 
+            '<span class="badge bg-info me-1">🔵 RUC10</span>' : 
+            '<span class="badge bg-success me-1">🟢 RUC20</span>';
+        
+        const tipoDocBadge = getTipoDocumentoBadge(boleta.tipo_documento);
+        
+        // Generar detalles de archivos
+        const archivosHTML = generateArchivosHTML(boleta.archivos);
+        
+        return `
+            <div class="border rounded p-3 mb-3 file-item">
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <h6 class="mb-1">
+                                    <i class="fas fa-file-alt me-2 text-primary"></i>
+                                    ${escapeHtml(boleta.nombre_boleta || 'Sin nombre')}
+                                </h6>
+                                <div class="mb-1">
+                                    ${tipoRucBadge}
+                                    ${tipoDocBadge}
+                                    <span class="badge bg-secondary">${archivosCount} archivo${archivosCount !== 1 ? 's' : ''}</span>
+                                </div>
+                                <p class="mb-0 text-muted small">
+                                    <strong>RUC:</strong> ${boleta.cliente_ruc || 'N/A'} - ${escapeHtml(boleta.razon_social || 'Sin razón social')}
+                                </p>
+                                <p class="mb-0 text-muted small">
+                                    <i class="fas fa-calendar me-1"></i>
+                                    ${formatDate(boleta.fecha_emision)}
+                                </p>
+                            </div>
+                            <div class="btn-group-vertical btn-group-sm">
+                                <button class="btn btn-outline-primary" 
+                                        onclick="viewBoleta(${boleta.id})"
+                                        title="Ver detalles">
+                                    <i class="fas fa-eye"></i> Ver
+                                </button>
+                                <button class="btn btn-outline-warning"
+                                        onclick="editBoleta(${boleta.id})"
+                                        title="Editar">
+                                    <i class="fas fa-edit"></i> Editar
+                                </button>
+                                <button class="btn btn-outline-danger"
+                                        onclick="confirmDelete('boleta', ${boleta.id}, '${escapeHtml(boleta.nombre_boleta || 'Sin nombre')}')"
+                                        title="Eliminar">
+                                    <i class="fas fa-trash"></i> Eliminar
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Lista de archivos detallada -->
+                        ${archivosHTML}
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+    
+    resultsDiv.innerHTML = resultsHTML;
+    
+    // Mostrar paginación si hay más de una página
+    if (totalPages > 1) {
+        generatePagination(totalPages);
+        document.getElementById('pagination').style.display = 'block';
+    } else {
+        document.getElementById('pagination').style.display = 'none';
+    }
+}
+
+function generateArchivosHTML(archivos) {
+    if (!archivos || archivos.length === 0) {
+        return '<div class="text-muted small">No hay archivos</div>';
+    }
+    
+    const archivosHTML = archivos.map(archivo => {
+        const icon = getDetailedFileIcon(archivo.nombre_archivo);
+        const size = formatFileSize(archivo.tamano_archivo);
+        
+        return `
+            <div class="file-item d-flex justify-content-between align-items-center border-top pt-2 mt-2">
+                <div class="d-flex align-items-center flex-grow-1">
+                    <i class="${icon} fa-2x me-2"></i>
+                    <div>
+                        <div class="fw-bold small">${escapeHtml(archivo.nombre_archivo)}</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">
+                            ${size} • ${formatDateTime(archivo.fecha_subida)}
+                        </div>
+                    </div>
+                </div>
+                <div class="btn-group btn-group-sm">
+                    <a href="/api/view-file/${archivo.id}" target="_blank" 
+                       class="btn btn-outline-primary btn-sm"
+                       title="Ver">
+                        <i class="fas fa-eye"></i>
+                    </a>
+                    <a href="/api/download-file/${archivo.id}" 
+                       class="btn btn-outline-success btn-sm"
+                       title="Descargar">
+                        <i class="fas fa-download"></i>
+                    </a>
+                    <button class="btn btn-outline-danger btn-sm"
+                            onclick="confirmDelete('archivo', ${archivo.id}, '${escapeHtml(archivo.nombre_archivo)}')"
+                            title="Eliminar">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join('');
+    
+    return `
+        <div class="mt-2">
+            <div class="small fw-bold text-muted mb-1">Archivos:</div>
+            ${archivosHTML}
+        </div>
+    `;
+}
+
+function getTipoDocumentoBadge(tipo) {
+    const badges = {
+        'FAC': '<span class="badge bg-primary">📄 Factura</span>',
+        'BV': '<span class="badge bg-info">🧾 Boleta</span>',
+        'NC': '<span class="badge bg-warning text-dark">📝 N. Crédito</span>',
+        'ND': '<span class="badge bg-warning text-dark">📝 N. Débito</span>',
+        'GR': '<span class="badge bg-secondary">🚚 Guía</span>',
+        'RH': '<span class="badge bg-success">💰 Honorarios</span>'
+    };
+    return badges[tipo] || '<span class="badge bg-secondary">📄 Documento</span>';
+}
+
+function getDetailedFileIcon(filename) {
+    const ext = filename.split('.').pop().toLowerCase();
+    const icons = {
+        'pdf': 'fas fa-file-pdf text-danger',
+        'xml': 'fas fa-file-code text-warning',
+        'cdr': 'fas fa-file text-secondary',
+        'zip': 'fas fa-file-archive text-info',
+        'rar': 'fas fa-file-archive text-primary',
+        '7z': 'fas fa-file-archive text-info',
+        'jpg': 'fas fa-image text-success',
+        'jpeg': 'fas fa-image text-success',
+        'png': 'fas fa-image text-success',
+        'tif': 'fas fa-image text-success',
+        'tiff': 'fas fa-image text-success'
+    };
+    return icons[ext] || 'fas fa-file text-muted';
+}
+
+// ============================================================================
+// PAGINACIÓN
+// ============================================================================
+function generatePagination(totalPages) {
+    const paginationDiv = document.getElementById('pagination');
+    const paginationList = paginationDiv.querySelector('.pagination');
+    
+    let html = `
+        <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+            <a class="page-link" href="#" onclick="event.preventDefault(); changePage(${currentPage - 1})">Anterior</a>
+        </li>
+    `;
+    
+    for (let i = 1; i <= totalPages; i++) {
+        if (i === currentPage || i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
+            html += `
+                <li class="page-item ${i === currentPage ? 'active' : ''}">
+                    <a class="page-link" href="#" onclick="event.preventDefault(); changePage(${i})">${i}</a>
+                </li>
+            `;
+        } else if (i === currentPage - 2 || i === currentPage + 2) {
+            html += '<li class="page-item disabled"><span class="page-link">...</span></li>';
+        }
+    }
+    
+    html += `
+        <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+            <a class="page-link" href="#" onclick="event.preventDefault(); changePage(${currentPage + 1})">Siguiente</a>
+        </li>
+    `;
+    
+    paginationList.innerHTML = html;
+    paginationDiv.style.display = 'block';
+}
+
+function changePage(page) {
+    const totalPages = Math.ceil(currentResults.length / resultsPerPage);
+    if (page < 1 || page > totalPages) return;
+    
+    currentPage = page;
+    displayResults(currentResults);
+    document.getElementById('searchResults').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ============================================================================
+// CARGAR CLIENTES
+// ============================================================================
+async function loadClients() {
+    try {
+        console.log('📋 Cargando clientes...');
+        
+        const response = await fetch('/api/clientes');
+        const data = await response.json();
+        
+        const clients = data.clientes || [];
+        
+        if (clients.length === 0) {
+            document.getElementById('clientsList').innerHTML = 
+                '<p class="text-muted text-center small">No hay clientes</p>';
+            return;
+        }
+        
+        const html = clients.slice(0, 15).map(client => {
+            const tipoRucBadge = client.tipo_ruc === 'RUC10' ? 
+                '<span class="badge bg-info">10</span>' : 
+                '<span class="badge bg-success">20</span>';
+            
+            return `
+                <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                    <div class="flex-grow-1">
+                        <div class="fw-bold">${tipoRucBadge} ${client.ruc}</div>
+                        <small class="text-muted">${escapeHtml(client.razon_social)}</small>
+                    </div>
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-outline-primary" 
+                                onclick="searchByRuc('${client.ruc}')"
+                                title="Buscar">
+                            <i class="fas fa-search"></i>
+                        </button>
+                        <button class="btn btn-outline-warning"
+                                onclick="editClient('${client.ruc}')"
+                                title="Editar">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-outline-danger"
+                                onclick="confirmDelete('client', '${client.ruc}', '${escapeHtml(client.razon_social)}')"
+                                title="Eliminar">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        
+        document.getElementById('clientsList').innerHTML = html;
+            
+    } catch (error) {
+        console.error('Error:', error);
+        document.getElementById('clientsList').innerHTML = 
+            '<p class="text-danger text-center small">Error cargando</p>';
+    }
+}
+
+function searchByRuc(ruc) {
+    document.getElementById('rucFilter').value = ruc;
+    validateRucInput(document.getElementById('rucFilter'));
+    performSearch();
+}
+
+// ============================================================================
+// EDITAR CLIENTE
+// ============================================================================
+async function editClient(ruc) {
+    try {
+        const response = await fetch(`/api/clientes/ruc/${ruc}`);
+        const data = await response.json();
+        
+        if (!data.success) {
+            showAlert('Error cargando cliente', 'danger');
+            return;
+        }
+        
+        const client = data.cliente;
+        
+        document.getElementById('editClientRuc').value = client.ruc;
+        document.getElementById('editClientRazon').value = client.razon_social;
+        document.getElementById('editClientTipoRuc').value = client.tipo_ruc || 'RUC20';
+        
+        const modal = new bootstrap.Modal(document.getElementById('editClientModal'));
+        modal.show();
+        
+    } catch (error) {
+        console.error('Error:', error);
+        showAlert('Error cargando cliente', 'danger');
+    }
+}
+
+async function saveClientChanges() {
+    try {
+        const ruc = document.getElementById('editClientRuc').value;
+        const razon_social = document.getElementById('editClientRazon').value;
+        const tipo_ruc = document.getElementById('editClientTipoRuc').value;
+        
+        if (!razon_social.trim()) {
+            showAlert('La razón social es requerida', 'warning');
+            return;
+        }
+        
+        const response = await fetch(`/api/clientes/ruc/${ruc}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ razon_social, tipo_ruc })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showAlert('Cliente actualizado correctamente', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('editClientModal')).hide();
+            loadClients();
+            performSearch();
+        } else {
+            showAlert(data.message || 'Error actualizando cliente', 'danger');
+        }
+        
+    } catch (error) {
+        console.error('Error:', error);
+        showAlert('Error actualizando cliente', 'danger');
+    }
+}
+
+// ============================================================================
+// EDITAR BOLETA
+// ============================================================================
+async function editBoleta(boletaId) {
+    try {
+        const boleta = currentResults.find(b => b.id === boletaId);
+        
+        if (!boleta) {
+            showAlert('Boleta no encontrada', 'warning');
+            return;
+        }
+        
+        document.getElementById('editBoletaId').value = boleta.id;
+        document.getElementById('editBoletaNombre').value = boleta.nombre_boleta;
+        document.getElementById('editBoletaTipo').value = boleta.tipo_documento || 'FAC';
+        document.getElementById('editBoletaFecha').value = boleta.fecha_emision;
+        
+        const modal = new bootstrap.Modal(document.getElementById('editBoletaModal'));
+        modal.show();
+        
+    } catch (error) {
+        console.error('Error:', error);
+        showAlert('Error cargando boleta', 'danger');
+    }
+}
+
+async function saveBoletaChanges() {
+    try {
+        const boletaId = document.getElementById('editBoletaId').value;
+        const nombre_boleta = document.getElementById('editBoletaNombre').value;
+        const tipo_documento = document.getElementById('editBoletaTipo').value;
+        const fecha_emision = document.getElementById('editBoletaFecha').value;
+        
+        if (!nombre_boleta.trim()) {
+            showAlert('El nombre es requerido', 'warning');
+            return;
+        }
+        
+        const response = await fetch(`/api/boletas/${boletaId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nombre_boleta, tipo_documento, fecha_emision })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showAlert('Boleta actualizada correctamente', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('editBoletaModal')).hide();
+            performSearch();
+        } else {
+            showAlert(data.message || 'Error actualizando boleta', 'danger');
+        }
+        
+    } catch (error) {
+        console.error('Error:', error);
+        showAlert('Error actualizando boleta', 'danger');
+    }
+}
+
+// ============================================================================
+// ELIMINAR
+// ============================================================================
+function confirmDelete(type, id, name) {
+    deleteTarget = { type, id };
+    
+    const messages = {
+        'client': `¿Dar de baja al cliente <strong>${name}</strong>?`,
+        'boleta': `¿Dar de baja la boleta <strong>${name}</strong>?`,
+        'archivo': `¿Eliminar el archivo <strong>${name}</strong>?`
+    };
+    
+    document.getElementById('deleteMessage').innerHTML = messages[type] || '¿Confirmar eliminación?';
+    
+    const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    modal.show();
+    
+    document.getElementById('confirmDeleteBtn').onclick = executeDelete;
+}
+
+async function executeDelete() {
+    if (!deleteTarget) return;
+    
+    try {
+        const { type, id } = deleteTarget;
+        
+        const urls = {
+            'client': `/api/clientes/ruc/${id}/baja`,
+            'boleta': `/api/boletas/${id}/baja`,
+            'archivo': `/api/archivos/${id}/baja`
+        };
+        
+        const url = urls[type];
+        if (!url) {
+            showAlert('Tipo de eliminación no soportado', 'danger');
+            return;
+        }
+        
+        const response = await fetch(url, { method: 'POST' });
+        const data = await response.json();
+        
+        if (data.success) {
+            showAlert('Registro eliminado correctamente', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('deleteModal')).hide();
+            
+            if (type === 'client') {
+                loadClients();
+            }
+            performSearch();
+        } else {
+            showAlert(data.message || 'Error al eliminar', 'danger');
+        }
+        
+    } catch (error) {
+        console.error('Error:', error);
+        showAlert('Error al eliminar el registro', 'danger');
+    }
+}
+
+// ============================================================================
+// VER DETALLES
+// ============================================================================
+async function viewBoleta(boletaId) {
+    try {
+        const boleta = currentResults.find(b => b.id === boletaId);
+        
+        if (!boleta) {
+            showAlert('Boleta no encontrada', 'warning');
+            return;
+        }
+        
+        const tipoDocBadge = getTipoDocumentoBadge(boleta.tipo_documento);
+        
+        const modalBody = document.getElementById('boletaModalBody');
+        modalBody.innerHTML = `
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>Información General</h6>
+                    <table class="table table-sm">
+                        <tr>
+                            <td><strong>Nombre:</strong></td>
+                            <td>${escapeHtml(boleta.nombre_boleta || 'Sin nombre')}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Tipo Documento:</strong></td>
+                            <td>${tipoDocBadge}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>RUC:</strong></td>
+                            <td>${boleta.cliente_ruc || 'N/A'}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Tipo RUC:</strong></td>
+                            <td>${boleta.cliente_ruc && boleta.cliente_ruc.startsWith('10') ? 
+                                '<span class="badge bg-info">🔵 RUC10 - Persona Natural</span>' : 
+                                '<span class="badge bg-success">🟢 RUC20 - Persona Jurídica</span>'}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Razón Social:</strong></td>
+                            <td>${escapeHtml(boleta.razon_social || 'Sin razón social')}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Fecha Emisión:</strong></td>
+                            <td>${formatDate(boleta.fecha_emision)}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Fecha Subida:</strong></td>
+                            <td>${formatDateTime(boleta.fecha_subida)}</td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    <h6>Archivos (${boleta.archivos ? boleta.archivos.length : 0})</h6>
+                    ${boleta.archivos && boleta.archivos.length > 0 ? `
+                        <div class="list-group">
+                            ${boleta.archivos.map(archivo => {
+                                const icon = getDetailedFileIcon(archivo.nombre_archivo);
+                                const size = formatFileSize(archivo.tamano_archivo);
+                                
+                                return `
+                                    <div class="list-group-item">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div class="flex-grow-1">
+                                                <div class="d-flex align-items-center mb-2">
+                                                    <i class="${icon} fa-2x me-2"></i>
+                                                    <div>
+                                                        <strong>${escapeHtml(archivo.nombre_archivo)}</strong><br>
+                                                        <small class="text-muted">
+                                                            ${size} • ${formatDateTime(archivo.fecha_subida)}
+                                                        </small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="btn-group-vertical btn-group-sm">
+                                                <a href="/api/view-file/${archivo.id}" target="_blank" 
+                                                   class="btn btn-outline-primary">
+                                                    <i class="fas fa-eye"></i> Ver
+                                                </a>
+                                                <a href="/api/download-file/${archivo.id}" 
+                                                   class="btn btn-outline-success">
+                                                    <i class="fas fa-download"></i> Descargar
+                                                </a>
+                                                <button class="btn btn-outline-danger"
+                                                        onclick="confirmDelete('archivo', ${archivo.id}, '${escapeHtml(archivo.nombre_archivo)}')">
+                                                    <i class="fas fa-trash"></i> Eliminar
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    ` : '<p class="text-muted">No hay archivos</p>'}
+                </div>
+            </div>
+        `;
+        
+        const modal = new bootstrap.Modal(document.getElementById('boletaModal'));
+        modal.show();
+        
+    } catch (error) {
+        console.error('Error:', error);
+        showAlert('Error cargando detalles', 'danger');
+    }
+}
+
+// ============================================================================
+// UTILIDADES
+// ============================================================================
+function populateYearFilter() {
+    const yearSelect = document.getElementById('yearFilter');
+    const currentYear = new Date().getFullYear();
+    
+    for (let year = currentYear; year >= currentYear - 10; year--) {
+        const option = document.createElement('option');
+        option.value = year;
+        option.textContent = year;
+        yearSelect.appendChild(option);
+    }
+}
+
+function formatDate(dateString) {
+    if (!dateString) return 'N/A';
+    try {
+        return new Date(dateString).toLocaleDateString('es-PE');
+    } catch (e) {
+        return dateString;
+    }
+}
+
+function formatDateTime(dateTimeString) {
+    if (!dateTimeString) return 'N/A';
+    try {
+        return new Date(dateTimeString).toLocaleString('es-PE');
+    } catch (e) {
+        return dateTimeString;
+    }
+}
+
+function formatFileSize(bytes) {
+    if (!bytes) return 'N/A';
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+function escapeHtml(text) {
+    if (!text) return '';
+    const map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    };
+    return String(text).replace(/[&<>"']/g, m => map[m]);
+}
+
+function showAlert(message, type = 'info') {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 end-0 m-3`;
+    alertDiv.style.zIndex = '9999';
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(alertDiv);
+    
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.remove();
+        }
+    }, 5000);
+}
+
+console.log('Search ULTRA MEJORADO cargado completamente');
+</script>
+{% endblock %}

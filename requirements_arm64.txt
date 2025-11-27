@@ -1,0 +1,58 @@
+# Requirements para SysVouche - Compatible con Linux ARM64
+# Actualizado para incluir nuevas funcionalidades
+
+# Framework web
+Flask==3.0.3
+Werkzeug==3.0.3
+
+# Base de datos
+SQLAlchemy==2.0.31
+Flask-SQLAlchemy==3.1.1
+Flask-Migrate==4.0.7
+alembic==1.13.2
+
+# Zona horaria (NUEVO)
+pytz==2024.1
+
+# Procesamiento de archivos
+PyPDF2==3.0.1
+pdf2image==1.17.0
+python-magic==0.4.27
+python-magic-bin==0.4.14; sys_platform == 'win32'
+
+# OCR y procesamiento de imágenes
+pytesseract==0.3.10
+Pillow==10.4.0
+opencv-python-headless==4.10.0.84
+
+# Procesamiento XML
+lxml==5.3.0
+xmltodict==0.13.0
+
+# Procesamiento de archivos comprimidos
+py7zr==0.22.0
+rarfile==4.2
+python-libarchive-c==5.1
+
+# Utilidades
+python-dotenv==1.0.1
+aiofiles==25.1.0
+
+# Servidor WSGI para producción
+gunicorn==22.0.0
+
+# Logging y debugging
+colorlog==6.8.2
+
+# Validación
+cerberus==1.3.5
+
+# Cliente HTTP
+requests==2.32.3
+
+# Manejo de fechas y tiempo
+python-dateutil==2.9.0.post0
+
+# Procesamiento asíncrono (opcional pero recomendado)
+celery==5.4.0
+redis==5.0.8

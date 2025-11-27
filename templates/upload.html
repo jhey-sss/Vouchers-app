@@ -1,0 +1,639 @@
+{% extends "base.html" %}
+
+{% block title %}Subir Archivos - SysVouche{% endblock %}
+
+{% block extra_css %}
+<style>
+#dropZone {
+    transition: all 0.3s ease;
+}
+#dropZone:hover {
+    border-color: #0d6efd !important;
+    background-color: rgba(13, 110, 253, 0.05);
+}
+#dropZone.drag-over {
+    border-color: #0d6efd !important;
+    background-color: rgba(13, 110, 253, 0.1);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4">
+            <i class="fas fa-cloud-upload-alt me-2"></i>
+            Subir Archivos
+        </h2>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <!-- Zona de subida -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Seleccionar Archivos</h5>
+            </div>
+            <div class="card-body">
+                <!-- Zona de Drag & Drop -->
+                <div id="dropZone" class="border border-2 border-dashed rounded p-5 text-center mb-3" 
+                     style="border-color: #dee2e6 !important; min-height: 200px; cursor: pointer;">
+                    <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-3"></i>
+                    <h4 class="text-muted">Arrastra archivos aquí</h4>
+                    <p class="text-muted mb-3">o haz clic para seleccionar</p>
+                    <button type="button" class="btn btn-primary" id="selectFilesBtn">
+                        <i class="fas fa-folder-open me-2"></i>
+                        Seleccionar Archivos
+                    </button>
+                    <input type="file" id="fileInput" name="files" multiple 
+                        accept=".pdf,.xml,.cdr,.zip,.rar,.7z,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.gif,.webp" 
+                        style="display: none;">
+                </div>
+                
+                <!-- Lista de archivos seleccionados -->
+                <div id="fileList" class="mb-3" style="display: none;">
+                    <h6>Archivos seleccionados:</h6>
+                    <div id="selectedFiles"></div>
+                </div>
+                
+                <!-- Botón de subida -->
+                <div class="text-center">
+                    <button id="uploadBtn" class="btn btn-success btn-lg" disabled>
+                        <i class="fas fa-upload me-2"></i>
+                        Subir Archivos
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Progreso de subida -->
+        <div id="uploadProgress" class="card mt-3" style="display: none;">
+            <div class="card-body">
+                <h6>Procesando archivos...</h6>
+                <div class="progress">
+                    <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated" 
+                         role="progressbar" style="width: 0%"></div>
+                </div>
+                <div id="progressText" class="mt-2 text-muted">Preparando...</div>
+            </div>
+        </div>
+        
+        <!-- Resultados -->
+        <div id="results" class="mt-3"></div>
+    </div>
+    
+    <div class="col-md-4">
+        <!-- Información de ayuda -->
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Información
+                </h6>
+            </div>
+            <div class="card-body">
+                <h6>Archivos soportados:</h6>
+                <ul class="list-unstyled">
+                    <li><i class="fas fa-file-pdf text-danger me-2"></i> PDF</li>
+                    <li><i class="fas fa-file-code text-warning me-2"></i> XML</li>
+                    <li><i class="fas fa-file text-secondary me-2"></i> CDR</li>
+                    <li><i class="fas fa-file-archive text-info me-2"></i> ZIP / RAR / 7z</li>
+                    <li><i class="fas fa-image text-success me-2"></i> Imágenes (JPG, PNG, TIF, BMP, GIF, WEBP)</li>
+                </ul>
+                
+                <hr>
+                
+                <h6>¿Qué hace el sistema?</h6>
+                <ol class="small">
+                    <li>Extrae RUC y fecha automáticamente</li>
+                    <li>Usa OCR para documentos escaneados</li>
+                    <li>Procesa archivos comprimidos</li>
+                    <li>Crea carpetas por RUC/año/mes/día</li>
+                    <li>Registra información en base de datos</li>
+                </ol>
+                
+                <hr>
+                
+                <div class="text-muted small">
+                    <strong>Tamaño máximo:</strong> 50MB por archivo<br>
+                    <strong>Múltiples archivos:</strong> Sí<br>
+                    <strong>OCR:</strong> Automático
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Axios para peticiones HTTP -->
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+<script>
+// Variables globales
+let selectedFiles = [];
+
+// Inicialización
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Inicializando sistema de upload...');
+    setupDragAndDrop();
+    setupFileSelection();
+    setupUpload();
+});
+
+// ============================================================================
+// DRAG AND DROP
+// ============================================================================
+function setupDragAndDrop() {
+    const dropZone = document.getElementById('dropZone');
+    
+    // Prevenir comportamiento por defecto
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, preventDefaults, false);
+        document.body.addEventListener(eventName, preventDefaults, false);
+    });
+    
+    // Resaltar zona cuando se arrastra
+    ['dragenter', 'dragover'].forEach(eventName => {
+        dropZone.addEventListener(eventName, () => {
+            dropZone.classList.add('drag-over');
+        }, false);
+    });
+    
+    // Quitar resaltado
+    ['dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, () => {
+            dropZone.classList.remove('drag-over');
+        }, false);
+    });
+    
+    // Manejar drop
+    dropZone.addEventListener('drop', handleDrop, false);
+    
+    console.log('✓ Drag and drop configurado');
+}
+
+function preventDefaults(e) {
+    e.preventDefault();
+    e.stopPropagation();
+}
+
+function handleDrop(e) {
+    const dt = e.dataTransfer;
+    const files = dt.files;
+    console.log('Archivos arrastrados:', files.length);
+    handleFiles(files);
+}
+
+// ============================================================================
+// SELECCIÓN DE ARCHIVOS
+// ============================================================================
+function setupFileSelection() {
+    const selectBtn = document.getElementById('selectFilesBtn');
+    const fileInput = document.getElementById('fileInput');
+    
+    // CRÍTICO: stopPropagation para evitar conflicto con click del dropZone
+    selectBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        console.log('Botón presionado - abriendo selector');
+        fileInput.click();
+    });
+    
+    // También permitir click directo en dropZone (excepto en el botón)
+    document.getElementById('dropZone').addEventListener('click', function(e) {
+        // Solo si NO se hizo click en el botón
+        if (e.target.id !== 'selectFilesBtn' && !e.target.closest('#selectFilesBtn')) {
+            console.log('DropZone presionado - abriendo selector');
+            fileInput.click();
+        }
+    });
+    
+    // Cuando se seleccionan archivos
+    fileInput.addEventListener('change', function(e) {
+        console.log('Archivos seleccionados:', e.target.files.length);
+        handleFiles(e.target.files);
+    });
+    
+    console.log('✓ Selección de archivos configurada');
+}
+
+// ============================================================================
+// MANEJO DE ARCHIVOS
+// ============================================================================
+function handleFiles(files) {
+    console.log('Procesando', files.length, 'archivos...');
+    
+    if (!files || files.length === 0) {
+        console.warn('No hay archivos para procesar');
+        return;
+    }
+    
+    let fileArray = Array.from(files);
+    
+    // Extensiones permitidas
+    const allowedExtensions = [
+        '.pdf', '.xml', '.cdr', 
+        '.zip', '.rar', '.7z',
+        '.jpg', '.jpeg', '.png', '.tif', '.tiff', '.bmp', '.gif', '.webp'
+    ];
+    
+    // Filtrar por extensión
+    const invalidFiles = [];
+    fileArray = fileArray.filter(file => {
+        const extension = '.' + file.name.split('.').pop().toLowerCase();
+        const isAllowed = allowedExtensions.includes(extension);
+        if (!isAllowed) {
+            invalidFiles.push(file.name);
+        }
+        return isAllowed;
+    });
+    
+    if (invalidFiles.length > 0) {
+        showAlert(`Archivos no permitidos: ${invalidFiles.join(', ')}`, 'warning');
+    }
+    
+    // Filtrar por tamaño
+    const maxSize = 50 * 1024 * 1024; // 50MB
+    const oversizedFiles = [];
+    fileArray = fileArray.filter(file => {
+        if (file.size > maxSize) {
+            oversizedFiles.push(file.name);
+            return false;
+        }
+        return true;
+    });
+    
+    if (oversizedFiles.length > 0) {
+        showAlert(`Archivos muy grandes (>50MB): ${oversizedFiles.join(', ')}`, 'warning');
+    }
+    
+    // Agregar archivos válidos
+    if (fileArray.length > 0) {
+        selectedFiles = selectedFiles.concat(fileArray);
+        console.log('Total de archivos seleccionados:', selectedFiles.length);
+        displaySelectedFiles();
+        showAlert(`${fileArray.length} archivo(s) agregado(s)`, 'success', 2000);
+    } else if (files.length > 0) {
+        showAlert('No se seleccionaron archivos válidos', 'warning');
+    }
+    
+    updateUploadButton();
+}
+
+function displaySelectedFiles() {
+    const fileList = document.getElementById('fileList');
+    const selectedFilesDiv = document.getElementById('selectedFiles');
+    
+    if (selectedFiles.length === 0) {
+        fileList.style.display = 'none';
+        return;
+    }
+    
+    fileList.style.display = 'block';
+    
+    const filesHTML = selectedFiles.map((file, index) => {
+        const fileIcon = getFileIcon(file.name);
+        const fileSize = formatFileSize(file.size);
+        const isImage = file.type.startsWith('image/');
+        
+        return `
+            <div class="d-flex align-items-center justify-content-between border rounded p-2 mb-2">
+                <div class="d-flex align-items-center flex-grow-1">
+                    ${isImage ? `
+                        <img src="${URL.createObjectURL(file)}" 
+                             class="me-2" 
+                             style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px;"
+                             alt="Preview">
+                    ` : `
+                        <i class="${fileIcon} me-2 fa-2x"></i>
+                    `}
+                    <div>
+                        <div class="fw-bold">${escapeHtml(file.name)}</div>
+                        <small class="text-muted">${fileSize}</small>
+                        ${isImage ? '<span class="badge bg-info ms-2">Imagen</span>' : ''}
+                    </div>
+                </div>
+                <button class="btn btn-sm btn-outline-danger" 
+                        type="button"
+                        onclick="removeFile(${index})" 
+                        title="Eliminar">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        `;
+    }).join('');
+    
+    selectedFilesDiv.innerHTML = filesHTML;
+}
+
+function updateUploadButton() {
+    const uploadBtn = document.getElementById('uploadBtn');
+    uploadBtn.disabled = selectedFiles.length === 0;
+    
+    if (selectedFiles.length > 0) {
+        uploadBtn.innerHTML = `<i class="fas fa-upload me-2"></i>Subir ${selectedFiles.length} Archivo(s)`;
+    } else {
+        uploadBtn.innerHTML = `<i class="fas fa-upload me-2"></i>Subir Archivos`;
+    }
+}
+
+function removeFile(index) {
+    selectedFiles.splice(index, 1);
+    displaySelectedFiles();
+    updateUploadButton();
+    showAlert('Archivo eliminado de la lista', 'info', 2000);
+}
+
+// ============================================================================
+// UPLOAD
+// ============================================================================
+function setupUpload() {
+    document.getElementById('uploadBtn').addEventListener('click', uploadFiles);
+    console.log('✓ Upload configurado');
+}
+
+async function uploadFiles() {
+    if (selectedFiles.length === 0) {
+        showAlert('Por favor selecciona archivos para subir', 'warning');
+        return;
+    }
+    
+    console.log('Iniciando upload de', selectedFiles.length, 'archivos...');
+    
+    const uploadBtn = document.getElementById('uploadBtn');
+    const progressDiv = document.getElementById('uploadProgress');
+    const progressBar = document.getElementById('progressBar');
+    const progressText = document.getElementById('progressText');
+    const resultsDiv = document.getElementById('results');
+    
+    // Deshabilitar botón y mostrar progreso
+    uploadBtn.disabled = true;
+    progressDiv.style.display = 'block';
+    progressBar.style.width = '10%';
+    progressText.textContent = 'Preparando archivos...';
+    resultsDiv.innerHTML = '';
+    
+    // Crear FormData
+    const formData = new FormData();
+    selectedFiles.forEach(file => {
+        formData.append('files', file);
+    });
+    
+    try {
+        progressBar.style.width = '30%';
+        progressText.textContent = 'Subiendo archivos al servidor...';
+        
+        // Enviar archivos
+        const response = await fetch('/api/upload', {
+            method: 'POST',
+            body: formData
+        });
+        
+        progressBar.style.width = '70%';
+        progressText.textContent = 'Procesando archivos...';
+        
+        const data = await response.json();
+        
+        progressBar.style.width = '100%';
+        progressText.textContent = 'Completado';
+        
+        console.log('Respuesta del servidor:', data);
+        
+        // Mostrar resultados
+        setTimeout(() => {
+            displayResults(data);
+            
+            // Limpiar selección
+            selectedFiles = [];
+            displaySelectedFiles();
+            updateUploadButton();
+            
+            // Resetear input file
+            document.getElementById('fileInput').value = '';
+            
+            // Ocultar progreso
+            progressDiv.style.display = 'none';
+            
+            // Mensaje de éxito
+            const successCount = data.successful_uploads || 0;
+            const failedCount = data.failed_uploads || 0;
+            
+            let message = `✅ Procesamiento completado: ${successCount} archivo(s) subido(s)`;
+            if (failedCount > 0) {
+                message += `, ${failedCount} fallaron`;
+            }
+            
+            showAlert(message, successCount > 0 ? 'success' : 'warning');
+            
+        }, 1000);
+        
+    } catch (error) {
+        console.error('Error subiendo archivos:', error);
+        
+        let errorMessage = 'Error al subir archivos';
+        if (error.message) {
+            errorMessage = error.message;
+        }
+        
+        showAlert(errorMessage, 'danger');
+        
+        progressDiv.style.display = 'none';
+        uploadBtn.disabled = false;
+        progressBar.style.width = '0%';
+    }
+}
+
+function displayResults(data) {
+    const resultsDiv = document.getElementById('results');
+    
+    if (!data.details) {
+        resultsDiv.innerHTML = '<div class="alert alert-warning">No hay detalles del procesamiento</div>';
+        return;
+    }
+    
+    let resultsHTML = `
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0"><i class="fas fa-list-check me-2"></i>Resultados del Procesamiento</h5>
+            </div>
+            <div class="card-body">
+    `;
+    
+    // Archivos exitosos
+    if (data.details.success && data.details.success.length > 0) {
+        resultsHTML += `
+            <div class="mb-4">
+                <h6 class="text-success mb-3">
+                    <i class="fas fa-check-circle me-2"></i>
+                    Archivos procesados correctamente (${data.details.success.length})
+                </h6>
+                <div class="list-group">
+        `;
+        
+        data.details.success.forEach(file => {
+            resultsHTML += `
+                <div class="list-group-item list-group-item-success">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <h6 class="mb-1">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                ${escapeHtml(file.filename)}
+                            </h6>
+                            <small class="text-muted">
+                                <strong>RUC:</strong> ${file.ruc} | 
+                                <strong>Fecha:</strong> ${file.fecha_emision}
+                            </small>
+                            ${file.razon_social ? `
+                                <div class="small text-muted mt-1">
+                                    <i class="fas fa-building me-1"></i>
+                                    ${escapeHtml(file.razon_social)}
+                                </div>
+                            ` : ''}
+                        </div>
+                        <span class="badge bg-success">OK</span>
+                    </div>
+                </div>
+            `;
+        });
+        
+        resultsHTML += '</div></div>';
+    }
+    
+    // Advertencias
+    if (data.details.warnings && data.details.warnings.length > 0) {
+        resultsHTML += `
+            <div class="mb-3">
+                <h6 class="text-warning mb-3">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Advertencias (${data.details.warnings.length})
+                </h6>
+                <div class="list-group">
+        `;
+        
+        data.details.warnings.forEach(warning => {
+            resultsHTML += `
+                <div class="list-group-item list-group-item-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <small>${escapeHtml(warning)}</small>
+                </div>
+            `;
+        });
+        
+        resultsHTML += '</div></div>';
+    }
+    
+    // Errores
+    if (data.details.errors && data.details.errors.length > 0) {
+        resultsHTML += `
+            <div class="mb-3">
+                <h6 class="text-danger mb-3">
+                    <i class="fas fa-times-circle me-2"></i>
+                    Errores (${data.details.errors.length})
+                </h6>
+                <div class="list-group">
+        `;
+        
+        data.details.errors.forEach(error => {
+            resultsHTML += `
+                <div class="list-group-item list-group-item-danger">
+                    <i class="fas fa-times-circle me-2"></i>
+                    <small>${escapeHtml(error)}</small>
+                </div>
+            `;
+        });
+        
+        resultsHTML += '</div></div>';
+    }
+    
+    // Resumen
+    resultsHTML += `
+        <div class="alert alert-info mt-4">
+            <h6 class="mb-2"><i class="fas fa-info-circle me-2"></i>Resumen</h6>
+            <ul class="mb-0">
+                <li>Total procesados: ${data.total_processed}</li>
+                <li>Exitosos: <strong class="text-success">${data.successful_uploads}</strong></li>
+                <li>Con errores: <strong class="text-danger">${data.failed_uploads}</strong></li>
+            </ul>
+        </div>
+        
+        <div class="d-flex gap-2 mt-3">
+            <button class="btn btn-primary" onclick="location.reload()">
+                <i class="fas fa-plus me-2"></i>Subir más archivos
+            </button>
+            <a href="{{ url_for('search_page') }}" class="btn btn-outline-primary">
+                <i class="fas fa-search me-2"></i>Ver archivos
+            </a>
+        </div>
+    `;
+    
+    resultsHTML += '</div></div>';
+    resultsDiv.innerHTML = resultsHTML;
+}
+
+// ============================================================================
+// UTILIDADES
+// ============================================================================
+function getFileIcon(filename) {
+    const extension = filename.split('.').pop().toLowerCase();
+    const icons = {
+        'pdf': 'fas fa-file-pdf text-danger',
+        'xml': 'fas fa-file-code text-warning',
+        'cdr': 'fas fa-file text-secondary',
+        'zip': 'fas fa-file-archive text-info',
+        'rar': 'fas fa-file-archive text-primary',
+        '7z': 'fas fa-file-archive text-info',
+        'jpg': 'fas fa-image text-success',
+        'jpeg': 'fas fa-image text-success',
+        'png': 'fas fa-image text-success',
+        'tif': 'fas fa-image text-success',
+        'tiff': 'fas fa-image text-success',
+        'bmp': 'fas fa-image text-success',
+        'gif': 'fas fa-image text-success',
+        'webp': 'fas fa-image text-success'
+    };
+    return icons[extension] || 'fas fa-file';
+}
+
+function formatFileSize(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+function escapeHtml(text) {
+    if (!text) return '';
+    const map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    };
+    return String(text).replace(/[&<>"']/g, m => map[m]);
+}
+
+function showAlert(message, type = 'info', duration = 5000) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 end-0 m-3`;
+    alertDiv.style.zIndex = '9999';
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(alertDiv);
+    
+    if (duration > 0) {
+        setTimeout(() => {
+            alertDiv.remove();
+        }, duration);
+    }
+}
+
+console.log('✓ Upload.html cargado completamente');
+</script>
+{% endblock %}

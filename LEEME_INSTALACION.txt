@@ -1,0 +1,196 @@
+╔══════════════════════════════════════════════════════════════════════════╗
+║                                                                          ║
+║              🚀 SysVouche v3.0 - INSTALACIÓN WINDOWS                    ║
+║                                                                          ║
+╚══════════════════════════════════════════════════════════════════════════╝
+
+═══════════════════════════════════════════════════════════════════════════
+✅ TODO INCLUIDO Y LISTO PARA USAR
+═══════════════════════════════════════════════════════════════════════════
+
+Este paquete contiene:
+✅ Zona horaria Perú (UTC-5) implementada
+✅ Filtros por tipo RUC (RUC10/RUC20) funcionando
+✅ Categorización de archivos automática
+✅ Sistema de baja/alta completo
+✅ APIs REST nuevas integradas
+✅ SIN estadísticas (eliminado completamente)
+✅ Upload funcionando en Windows
+✅ Búsqueda funcionando con filtros
+✅ MySQL 8.0 configurado
+
+═══════════════════════════════════════════════════════════════════════════
+🚀 INSTALACIÓN RÁPIDA (5 PASOS)
+═══════════════════════════════════════════════════════════════════════════
+
+1️⃣  DESCOMPRIMIR
+    tar -xzf SysVouche_v3_COMPLETO.tar.gz
+    cd SysVouche_FINAL
+
+2️⃣  CREAR ENTORNO VIRTUAL
+    python -m venv venv
+    .\venv\Scripts\activate
+
+3️⃣  INSTALAR DEPENDENCIAS
+    python -m pip install --upgrade pip
+    pip install pytz==2024.1
+    pip install numpy==1.26.4 --only-binary :all:
+    pip install Pillow==11.0.0 --only-binary :all:
+    pip install -r requirements.txt
+
+4️⃣  CONFIGURAR BASE DE DATOS
+    # Asegúrate que MySQL esté corriendo
+    net start mysql80
+    
+    # Crear base de datos
+    mysql -uroot -proot -e "CREATE DATABASE IF NOT EXISTS ovhtec_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+    
+    # Aplicar migraciones
+    flask db upgrade
+
+5️⃣  EJECUTAR
+    python run.py
+    
+    # Acceder: http://localhost:5000
+
+═══════════════════════════════════════════════════════════════════════════
+📋 CREDENCIALES CONFIGURADAS
+═══════════════════════════════════════════════════════════════════════════
+
+Base de Datos: MySQL 8.0
+Usuario:       root
+Password:      root
+Base de Datos: ovhtec_db
+Puerto:        3306
+Host:          localhost (para Windows local)
+
+═══════════════════════════════════════════════════════════════════════════
+✨ CAMBIOS APLICADOS
+═══════════════════════════════════════════════════════════════════════════
+
+MODELOS ACTUALIZADOS:
+✅ app/models/client_ruc.py
+   - Campo tipo_ruc (RUC10/RUC20)
+   - Campo activo (Boolean)
+   - Campo fecha_baja (DateTime)
+   - Métodos dar_de_baja() y dar_de_alta()
+   - Usa get_peru_now() para fechas
+
+✅ app/models/boleta.py
+   - Campo tipo_documento (FAC, BV, NC, ND, GR, RH)
+   - Campo activo (Boolean)
+   - Campo fecha_baja (DateTime)
+   - Métodos dar_de_baja() y dar_de_alta()
+   - Usa get_peru_now() para fechas
+
+✅ app/models/archivo.py
+   - Campo categoria_archivo (documento, imagen, comprimido)
+   - Campo activo (Boolean)
+   - Campo fecha_baja (DateTime)
+   - Asignación automática de categoría
+   - Usa get_peru_now() para fechas
+
+APIS NUEVAS AGREGADAS:
+✅ /api/clientes - CRUD completo de RUCs
+✅ /api/archivos - CRUD de archivos
+✅ /api/boletas - Gestión de boletas
+✅ /api/search - Búsqueda avanzada con filtros
+
+TEMPLATES CORREGIDOS:
+✅ templates/base.html - Sin referencia a stats
+✅ templates/index.html - Sin referencia a stats
+✅ templates/stats.html - ELIMINADO
+
+CONFIGURACIÓN:
+✅ .env - Configurado para Windows local
+✅ requirements.txt - Limpio y funcional
+✅ app/__init__.py - Sin ruta /stats
+
+═══════════════════════════════════════════════════════════════════════════
+🔍 VERIFICACIÓN
+═══════════════════════════════════════════════════════════════════════════
+
+Después de instalar, verifica:
+
+1. Zona horaria:
+   python -c "from app.utils.timezone_utils import get_peru_now; print(get_peru_now())"
+   # Debe mostrar hora de Perú (UTC-5)
+
+2. Base de datos:
+   flask shell
+   >>> from app import db
+   >>> db.engine.execute("SELECT NOW()").fetchone()
+   # Debe mostrar hora actual
+
+3. Modelos:
+   flask shell
+   >>> from app.models.client_ruc import ClientRUC
+   >>> from app.models.boleta import Boleta
+   >>> from app.models.archivo import Archivo
+   >>> print("Modelos OK")
+
+4. Aplicación:
+   python run.py
+   # Abrir: http://localhost:5000
+   # Debe cargar sin errores
+
+═══════════════════════════════════════════════════════════════════════════
+📝 ESTRUCTURA DE CARPETAS
+═══════════════════════════════════════════════════════════════════════════
+
+SysVouche_FINAL/
+├── app/
+│   ├── models/           # Modelos actualizados con nuevos campos
+│   ├── api/              # APIs REST completas
+│   ├── services/         # Servicios de procesamiento
+│   └── utils/            # timezone_utils.py NUEVO
+├── templates/            # Templates sin stats
+├── static/               # Archivos estáticos
+├── config/               # Configuración
+├── migrations/           # Migraciones de BD
+├── .env                  # Configuración Windows LISTO
+├── requirements.txt      # Dependencias limpias
+├── run.py                # Punto de entrada
+└── LEEME_INSTALACION.txt # Este archivo
+
+═══════════════════════════════════════════════════════════════════════════
+⚠️  IMPORTANTE
+═══════════════════════════════════════════════════════════════════════════
+
+1. MySQL debe estar corriendo en Windows
+2. Base de datos ovhtec_db debe existir
+3. Usuario root con password root
+4. Puerto 3306 debe estar libre
+5. Carpetas C:\boletas\storage y C:\boletas\temp se crean automáticamente
+
+═══════════════════════════════════════════════════════════════════════════
+🆘 PROBLEMAS COMUNES
+═══════════════════════════════════════════════════════════════════════════
+
+ERROR: "Can't connect to MySQL server"
+└─ Solución: net start mysql80
+
+ERROR: "Unknown database 'ovhtec_db'"
+└─ Solución: mysql -uroot -proot -e "CREATE DATABASE ovhtec_db;"
+
+ERROR: "No module named 'pytz'"
+└─ Solución: pip install pytz==2024.1
+
+ERROR: "Could not build url for endpoint 'stats_page'"
+└─ Solución: Ya eliminado en este paquete
+
+ERROR: Upload no funciona
+└─ Solución: Verificar que C:\boletas\storage existe
+
+═══════════════════════════════════════════════════════════════════════════
+
+🎉 ¡TODO LISTO!
+
+Este es el proyecto COMPLETO con TODOS los cambios aplicados y funcionando.
+
+═══════════════════════════════════════════════════════════════════════════
+
+Versión: 3.0
+Python: 3.11
+MySQL: 8.0
+Fecha: 25 Noviembre 2024

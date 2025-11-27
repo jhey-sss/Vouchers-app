@@ -1,0 +1,248 @@
+# requirements-linux.txt
+# Sistema de Gestión de Boletas - LINUX ARM64 PRODUCTION
+# Compatible con: Ubuntu 20.04+, Debian 11+, Raspberry Pi OS, AWS Graviton
+# Versión: 4.3 - Optimizado para producción en Linux ARM64
+# Última actualización: Enero 2025
+
+# ============================================================================
+# IMPORTANTE: Instalar dependencias del sistema primero
+# sudo bash install_dependencies.sh
+# ============================================================================
+
+# ============================================================================
+# FRAMEWORK WEB
+# ============================================================================
+Flask==3.1.0
+Werkzeug==3.1.0
+Flask-CORS==5.0.0
+
+# ============================================================================
+# BASE DE DATOS
+# ============================================================================
+SQLAlchemy==2.0.35
+Flask-SQLAlchemy==3.1.1
+Flask-Migrate==4.0.7
+alembic==1.13.3
+
+# MySQL - Linux puede usar mysqlclient (más rápido) o PyMySQL
+PyMySQL==1.1.1
+mysqlclient==2.2.5  # Requiere: sudo apt-get install libmysqlclient-dev
+
+# ============================================================================
+# OCR Y PROCESAMIENTO DE IMÁGENES (ARM64 Optimizado)
+# ============================================================================
+pytesseract==0.3.13
+
+# Pillow - ARM64 tiene wheels nativos
+Pillow==10.4.0
+
+# NumPy - Optimizado con OpenBLAS en ARM64
+numpy==1.26.4
+
+# OpenCV - ARM64 wheels disponibles
+opencv-python-headless==4.10.0.84
+
+# PDF a imagen
+pdf2image==1.17.0
+
+# ============================================================================
+# PROCESAMIENTO DE PDFs
+# ============================================================================
+PyPDF2==3.0.1
+pdfplumber==0.11.4
+pypdf==5.1.0
+pdfminer.six==20231228
+
+# ============================================================================
+# PROCESAMIENTO DE CDR (CorelDRAW) - Linux Full Support
+# ============================================================================
+python-magic==0.4.27  # Requiere: sudo apt-get install libmagic1 libmagic-dev
+
+# Cairo para conversión SVG (requiere librerías del sistema)
+cairosvg==2.7.1  # Requiere: sudo apt-get install libcairo2-dev
+svglib==1.5.1
+reportlab==4.2.5
+
+# Metadatos avanzados
+exifread==3.0.0
+
+# ============================================================================
+# PROCESAMIENTO DE XML
+# ============================================================================
+lxml==5.3.0  # ARM64 wheels disponibles
+xmltodict==0.14.2
+defusedxml==0.7.1
+beautifulsoup4==4.12.3
+
+# ============================================================================
+# ARCHIVOS COMPRIMIDOS
+# ============================================================================
+rarfile==4.2
+py7zr==0.22.0
+
+# ============================================================================
+# CONVERSIÓN Y EXTRACCIÓN DE TEXTO
+# ============================================================================
+python-docx==1.1.2
+openpyxl==3.1.5
+
+# ============================================================================
+# UTILIDADES
+# ============================================================================
+chardet==5.2.0
+charset-normalizer==3.4.0
+python-dateutil==2.9.0.post0
+python-dotenv==1.0.1
+validators==0.34.0
+
+# ============================================================================
+# API Y SERIALIZACIÓN
+# ============================================================================
+marshmallow==3.23.1
+
+# ============================================================================
+# SEGURIDAD
+# ============================================================================
+Flask-WTF==1.2.2
+cryptography==43.0.3
+
+# ============================================================================
+# RATE LIMITING Y CACHE
+# ============================================================================
+Flask-Limiter==3.8.0
+Flask-Caching==2.3.0
+
+# ============================================================================
+# TAREAS ASÍNCRONAS
+# ============================================================================
+celery==5.4.0
+redis==5.2.0
+
+# ============================================================================
+# RETRY Y RESILENCIA
+# ============================================================================
+tenacity==9.0.0
+backoff==2.2.1
+
+# ============================================================================
+# TESTING
+# ============================================================================
+pytest==8.3.3
+pytest-flask==1.3.0
+pytest-cov==6.0.0
+pytest-asyncio==0.24.0
+pytest-mock==3.14.0
+
+# ============================================================================
+# DESARROLLO (opcional en producción)
+# ============================================================================
+# ipython==8.29.0
+
+# ============================================================================
+# PRODUCCIÓN - Linux
+# ============================================================================
+# Gunicorn es el servidor WSGI estándar para Linux
+gunicorn==23.0.0
+gevent==24.11.1
+
+# ============================================================================
+# MONITORING Y LOGGING
+# ============================================================================
+sentry-sdk[flask]==2.18.0
+python-json-logger==3.1.0
+
+# ============================================================================
+# HERRAMIENTAS CLI
+# ============================================================================
+click==8.1.7
+rich==13.9.4
+tqdm==4.67.0
+
+# ============================================================================
+# ASYNC SUPPORT
+# ============================================================================
+aiofiles==24.1.0
+
+# ============================================================================
+# METRICS
+# ============================================================================
+prometheus-client==0.21.0
+prometheus-flask-exporter==0.23.1
+
+# ============================================================================
+# INSTALACIÓN EN LINUX ARM64
+# ============================================================================
+#
+# MÉTODO 1: Script Automático (RECOMENDADO)
+# ------------------------------------------
+# sudo bash install_dependencies.sh
+# python3.11 -m venv venv
+# source venv/bin/activate
+# pip install --upgrade pip setuptools wheel
+# pip install -r requirements-linux.txt
+#
+# MÉTODO 2: Manual
+# ----------------
+# 1. Instalar dependencias del sistema:
+#
+# sudo apt-get update && sudo apt-get install -y \
+#     python3.11 python3.11-dev python3-pip python3.11-venv \
+#     build-essential cmake pkg-config git \
+#     tesseract-ocr tesseract-ocr-spa libtesseract-dev \
+#     poppler-utils libpoppler-cpp-dev \
+#     libxml2-dev libxslt1-dev zlib1g-dev \
+#     libjpeg-dev libpng-dev libtiff-dev libwebp-dev \
+#     libopenblas-dev liblapack-dev gfortran \
+#     libmagic1 libmagic-dev \
+#     libcairo2-dev libgirepository1.0-dev \
+#     exiftool unrar-free p7zip-full \
+#     imagemagick inkscape \
+#     mysql-client libmysqlclient-dev
+#
+# 2. Crear entorno virtual:
+# python3.11 -m venv venv
+#
+# 3. Activar entorno:
+# source venv/bin/activate
+#
+# 4. Actualizar pip:
+# pip install --upgrade pip setuptools wheel
+#
+# 5. Instalar dependencias Python:
+# pip install -r requirements-linux.txt
+#
+# VERIFICACIÓN:
+# -------------
+# python << 'EOF'
+# import numpy, cv2, flask, pymysql
+# print(f"NumPy: {numpy.__version__}")
+# print(f"OpenCV: {cv2.__version__}")
+# print("✅ Instalación correcta")
+# EOF
+#
+# ============================================================================
+# OPTIMIZACIONES ARM64
+# ============================================================================
+#
+# - NumPy usa OpenBLAS optimizado para ARM (NEON SIMD)
+# - OpenCV compilado con optimizaciones ARM64
+# - mysqlclient usa librerías nativas (más rápido que PyMySQL puro)
+# - Gunicorn con gevent para mejor concurrencia en ARM
+#
+# Configuración recomendada para Gunicorn en ARM64:
+# - Workers: (2 x CPU cores) + 1
+# - Worker class: gevent
+# - Timeout: 300s (para procesamiento OCR)
+#
+# Ver gunicorn_config.py para configuración completa
+#
+# ============================================================================
+# DOCKER EN LINUX ARM64
+# ============================================================================
+#
+# El Dockerfile está optimizado para multi-arquitectura:
+#
+# docker build --platform linux/arm64 -t boletas:arm64 .
+# docker-compose up -d
+#
+# ============================================================================

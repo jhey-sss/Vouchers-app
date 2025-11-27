@@ -1,0 +1,273 @@
+# requirements.txt - Sistema de Gestión de Boletas
+# Compatible con: Windows (x86/x64), Linux ARM64 y Linux x86_64
+# Versión: 4.1 - CORREGIDO para compatibilidad multiplataforma
+# Última actualización: Enero 2025
+
+# ============================================================================
+# FRAMEWORK WEB
+# ============================================================================
+Flask==3.1.0
+Werkzeug==3.1.0
+Flask-CORS==5.0.0
+
+# ============================================================================
+# BASE DE DATOS
+# ============================================================================
+SQLAlchemy==2.0.35
+Flask-SQLAlchemy==3.1.1
+Flask-Migrate==4.0.7
+alembic==1.13.3
+
+# MySQL - Multiplataforma (ARM64 + Windows compatible)
+PyMySQL==1.1.1
+# mysqlclient solo si no hay problemas, sino usar solo PyMySQL
+# mysqlclient==2.2.5; platform_system != "Windows"
+
+# ============================================================================
+# OCR Y PROCESAMIENTO DE IMÁGENES (ARM64 + Windows compatible)
+# ============================================================================
+pytesseract==0.3.13
+Pillow==10.4.0  # Versión estable compatible
+# CORREGIDO: NumPy compatible con OpenCV
+numpy==1.26.4  # Compatible con OpenCV-headless 4.10
+opencv-python-headless==4.10.0.84  # Última versión compatible con numpy 1.26
+pdf2image==1.17.0
+
+# ============================================================================
+# PROCESAMIENTO DE PDFs - MEJORADO
+# ============================================================================
+PyPDF2==3.0.1
+pdfplumber==0.11.4
+pypdf==5.1.0
+pdfminer.six==20231228
+
+# ============================================================================
+# PROCESAMIENTO DE CDR (CorelDRAW) - ARM64 compatible
+# ============================================================================
+# Detección de tipo MIME (multiplataforma)
+python-magic==0.4.27
+python-magic-bin==0.4.14; platform_system == "Windows"
+
+# Conversión de formatos vectoriales
+cairosvg==2.7.1; platform_system != "Windows"  # Requiere libcairo en Windows
+svglib==1.5.1
+reportlab==4.2.5
+
+# Extracción de metadatos avanzada
+exifread==3.0.0
+# Pillow-HEIF==0.18.0  # Opcional, comentar si da problemas
+
+# ============================================================================
+# PROCESAMIENTO DE XML - MEJORADO
+# ============================================================================
+lxml==5.3.0
+xmltodict==0.14.2
+defusedxml==0.7.1
+beautifulsoup4==4.12.3
+
+# ============================================================================
+# ARCHIVOS COMPRIMIDOS
+# ============================================================================
+rarfile==4.2
+py7zr==0.22.0
+# zipfile38==0.0.3  # Opcional, usar zipfile de stdlib
+
+# ============================================================================
+# CONVERSIÓN Y EXTRACCIÓN DE TEXTO
+# ============================================================================
+python-docx==1.1.2
+openpyxl==3.1.5
+# ebooklib==0.18  # Opcional
+
+# ============================================================================
+# DETECCIÓN DE ENCODING Y CHARSET
+# ============================================================================
+chardet==5.2.0
+charset-normalizer==3.4.0
+
+# ============================================================================
+# UTILIDADES
+# ============================================================================
+python-dateutil==2.9.0.post0
+python-dotenv==1.0.1
+validators==0.34.0
+
+# ============================================================================
+# API Y SERIALIZACIÓN
+# ============================================================================
+marshmallow==3.23.1
+
+# ============================================================================
+# SEGURIDAD
+# ============================================================================
+Flask-WTF==1.2.2
+cryptography==43.0.3
+
+# ============================================================================
+# RATE LIMITING Y CACHE
+# ============================================================================
+Flask-Limiter==3.8.0
+Flask-Caching==2.3.0
+
+# ============================================================================
+# TAREAS ASÍNCRONAS
+# ============================================================================
+celery==5.4.0
+redis==5.2.0
+
+# ============================================================================
+# RETRY Y RESILENCIA
+# ============================================================================
+tenacity==9.0.0
+backoff==2.2.1
+
+# ============================================================================
+# TESTING
+# ============================================================================
+pytest==8.3.3
+pytest-flask==1.3.0
+pytest-cov==6.0.0
+pytest-asyncio==0.24.0
+pytest-mock==3.14.0
+
+# ============================================================================
+# DESARROLLO
+# ============================================================================
+ipython==8.29.0
+
+# ============================================================================
+# PRODUCCIÓN
+# ============================================================================
+gunicorn==23.0.0; platform_system != "Windows"
+gevent==24.11.1
+waitress==3.0.1; platform_system == "Windows"
+
+# ============================================================================
+# MONITORING Y LOGGING
+# ============================================================================
+sentry-sdk[flask]==2.18.0
+python-json-logger==3.1.0
+
+# ============================================================================
+# HERRAMIENTAS DE LÍNEA DE COMANDOS
+# ============================================================================
+click==8.1.7
+rich==13.9.4
+tqdm==4.67.0
+
+# ============================================================================
+# ASYNC/AWAIT SUPPORT
+# ============================================================================
+aiofiles==24.1.0
+
+# ============================================================================
+# METRICS Y PERFORMANCE
+# ============================================================================
+prometheus-client==0.21.0
+prometheus-flask-exporter==0.23.1
+
+# ============================================================================
+# INSTALACIÓN POR PLATAFORMA
+# ============================================================================
+#
+# WINDOWS:
+# --------
+# 1. Instalar Python 3.11 o 3.12 desde python.org
+# 2. Instalar Tesseract: https://github.com/UB-Mannheim/tesseract/wiki
+#    Descargar instalador .exe y agregar a PATH
+# 3. Instalar Poppler: https://github.com/oschwartz10612/poppler-windows/releases
+#    Descomprimir y agregar bin\ a PATH
+# 4. Opcional: ExifTool para metadatos CDR avanzados
+#    https://exiftool.org/
+#
+# pip install --upgrade pip setuptools wheel
+# pip install -r requirements.txt
+#
+# LINUX ARM64 (Ubuntu/Debian):
+# -----------------------------
+# Ejecutar el script install_dependencies.sh que instala todo automáticamente:
+#   sudo bash install_dependencies.sh
+#
+# O manualmente:
+#   sudo apt-get update && sudo apt-get upgrade -y
+#   sudo apt-get install -y \
+#       python3.11 python3.11-dev python3-pip python3.11-venv \
+#       build-essential cmake pkg-config \
+#       tesseract-ocr tesseract-ocr-spa libtesseract-dev \
+#       poppler-utils libpoppler-cpp-dev \
+#       libxml2-dev libxslt1-dev zlib1g-dev \
+#       libjpeg-dev libpng-dev libtiff-dev libwebp-dev \
+#       libopenblas-dev liblapack-dev gfortran \
+#       libmagic1 libmagic-dev \
+#       libcairo2-dev libgirepository1.0-dev \
+#       exiftool unrar-free p7zip-full \
+#       imagemagick inkscape \
+#       mysql-client libmysqlclient-dev
+#
+#   python3.11 -m venv venv
+#   source venv/bin/activate
+#   pip install --upgrade pip setuptools wheel
+#   pip install -r requirements.txt
+#
+# LINUX x86_64:
+# -------------
+# Mismas instrucciones que ARM64
+#
+# MACOS (Intel/Apple Silicon):
+# ----------------------------
+# brew install tesseract tesseract-lang poppler libxml2 libxslt \
+#     openblas lapack libmagic cairo exiftool unrar p7zip \
+#     imagemagick inkscape mysql
+# pip3 install -r requirements.txt
+#
+# ============================================================================
+# VERIFICACIÓN POST-INSTALACIÓN
+# ============================================================================
+# python << 'EOF'
+# import sys, platform
+# print(f"Python: {sys.version}")
+# print(f"Plataforma: {platform.system()} {platform.machine()}")
+# 
+# modules = {
+#     'cv2': 'OpenCV',
+#     'pytesseract': 'Tesseract',
+#     'PIL': 'Pillow',
+#     'numpy': 'NumPy',
+#     'lxml': 'lxml',
+#     'magic': 'python-magic',
+#     'PyPDF2': 'PyPDF2',
+#     'pdfplumber': 'pdfplumber',
+#     'flask': 'Flask',
+#     'sqlalchemy': 'SQLAlchemy',
+#     'pymysql': 'PyMySQL'
+# }
+# 
+# print("\nVerificando módulos:")
+# for module, name in modules.items():
+#     try:
+#         __import__(module)
+#         print(f"✓ {name}")
+#     except Exception as e:
+#         print(f"✗ {name} - ERROR: {e}")
+# EOF
+#
+# ============================================================================
+# SOLUCIÓN DE PROBLEMAS COMUNES
+# ============================================================================
+#
+# Error: "numpy version conflict with opencv"
+# Solución: Usar numpy==1.26.4 con opencv-python-headless==4.10.0.84
+#
+# Error: "mysqlclient install failed on Windows"
+# Solución: Usar solo PyMySQL (comentar mysqlclient)
+#
+# Error: "lxml install failed"
+# Solución Linux: sudo apt-get install libxml2-dev libxslt1-dev
+# Solución Windows: Usar wheel precompilado
+#
+# Error: "cairosvg install failed on Windows"
+# Solución: Comentar cairosvg (no es crítico para funcionalidad básica)
+#
+# ============================================================================
+
+

@@ -1,0 +1,419 @@
+
+#ARM
+
+services:
+  # Base de datos MySQL
+  mysql:
+    image: mysql:8.0
+    container_name: boletas_mysql
+    restart: unless-stopped
+    # Especificar plataforma (importante para ARM64)
+    platform: linux/arm64  # Cambiar a linux/amd64 si es x86_64
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-ovhtec_db}
+      MYSQL_USER: ${MYSQL_USER:-user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-root}
+      # Optimizaciones MySQL
+      MYSQL_INNODB_BUFFER_POOL_SIZE: ${MYSQL_BUFFER_POOL:-256M}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init-scripts:/docker-entrypoint-initdb.d
+    networks:
+      - boletas_network
+    healthcheck:
+      #test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-root}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Aplicación Flask
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # IMPORTANTE: Especificar plataforma de destino
+      # Si haces build desde Windows para deploy en ARM64:
+      platforms:
+        - linux/arm64  # Para servidores ARM64
+        # - linux/amd64  # Para servidores x86_64
+      args:
+        BUILDPLATFORM: ${BUILDPLATFORM:-linux/amd64}
+        TARGETPLATFORM: ${TARGETPLATFORM:-linux/arm64}
+    image: boletas-app:latest
+    container_name: boletas_web
+    restart: unless-stopped
+    environment:
+      # Base de datos - MySQL
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-user}:${MYSQL_PASSWORD:-root}@mysql:3306/${MYSQL_DATABASE:-ovhtec_db}?charset=utf8mb4
+      
+      # Rutas
+      BASE_STORAGE_PATH: /app/storage
+      TEMP_UPLOAD_PATH: /app/temp
+      
+      # Flask
+      SECRET_KEY: ${SECRET_KEY:-change-this-in-production}
+      FLASK_ENV: ${FLASK_ENV:-production}
+      FLASK_DEBUG: ${FLASK_DEBUG:-0}
+      
+      # Tesseract
+      TESSERACT_CMD: /usr/bin/tesseract
+      TESSDATA_PREFIX: /usr/share/tesseract-ocr/5/tessdata
+      
+      # OCR
+      OCR_ENABLED: ${OCR_ENABLED:-true}
+      
+      # Gunicorn
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-4}
+      GUNICORN_THREADS: ${GUNICORN_THREADS:-1}
+      GUNICORN_TIMEOUT: ${GUNICORN_TIMEOUT:-300}
+      
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    
+    volumes:
+      - ./storage:/app/storage
+      - ./temp:/app/temp
+      - ./logs:/app/logs
+      - ./gunicorn_config.py:/app/gunicorn_config.py:ro
+    
+    depends_on:
+      mysql:
+        condition: service_healthy
+    
+    networks:
+      - boletas_network
+    
+    healthcheck:
+      #test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+# No olvides definir los volúmenes y redes
+volumes:
+  mysql_data:
+
+networks:
+  boletas_network:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+#WINDOWS
+
+
+# services:
+#   # Base de datos MySQL
+#   mysql:
+#     image: mysql:8.0
+#     container_name: boletas_mysql
+#     restart: unless-stopped
+#     # Especificar plataforma (importante para ARM64)
+#     platform: linux/arm64  # Cambiar a linux/amd64 si es x86_64
+#     environment:
+#       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:root}
+#       MYSQL_DATABASE: ${MYSQL_DATABASE:ovhtec_db}
+#       MYSQL_USER: ${MYSQL_USER:user}
+#       MYSQL_PASSWORD: ${MYSQL_PASSWORD:root}
+#       # Optimizaciones MySQL
+#       MYSQL_INNODB_BUFFER_POOL_SIZE: ${MYSQL_BUFFER_POOL:-256M}
+#     ports:
+#       - "${MYSQL_PORT:-3306}:3306"
+#     volumes:
+#       - mysql_data:/var/lib/mysql
+#       - ./init-scripts:/docker-entrypoint-initdb.d
+#     networks:
+#       - boletas_network
+#     healthcheck:
+#       #test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:root}"]
+#       interval: 10s
+#       timeout: 5s
+#       retries: 5
+#       start_period: 30s
+
+
+#   # Aplicación Flask
+#   web:
+#     build:
+#       context: .
+#       dockerfile: Dockerfile
+#       # IMPORTANTE: Especificar plataforma de destino
+#       # Si haces build desde Windows para deploy en ARM64:
+#       platforms:
+#         - linux/arm64  # Para servidores ARM64
+#         # - linux/amd64  # Para servidores x86_64
+#       args:
+#         BUILDPLATFORM: ${BUILDPLATFORM:-linux/amd64}
+#         TARGETPLATFORM: ${TARGETPLATFORM:-linux/arm64}
+#     image: boletas-app:latest
+#     container_name: boletas_web
+#     restart: unless-stopped
+#     environment:
+#       # Base de datos - MySQL
+#       DATABASE_URL: mysql+pymysql://${MYSQL_USER:user}:${MYSQL_PASSWORD:root}@mysql:3306/${MYSQL_DATABASE:ovhtec_db}?charset=utf8mb4
+      
+#       # Rutas
+#       BASE_STORAGE_PATH: /app/storage
+#       TEMP_UPLOAD_PATH: /app/temp
+      
+#       # Flask
+#       SECRET_KEY: ${SECRET_KEY:-change-this-in-production}
+#       FLASK_ENV: ${FLASK_ENV:-production}
+#       FLASK_DEBUG: ${FLASK_DEBUG:-0}
+      
+#       # Tesseract
+#       TESSERACT_CMD: /usr/bin/tesseract
+#       TESSDATA_PREFIX: /usr/share/tesseract-ocr/5/tessdata
+      
+#       # OCR
+#       OCR_ENABLED: ${OCR_ENABLED:-true}
+      
+#       # Gunicorn
+#       GUNICORN_WORKERS: ${GUNICORN_WORKERS:-4}
+#       GUNICORN_THREADS: ${GUNICORN_THREADS:-1}
+#       GUNICORN_TIMEOUT: ${GUNICORN_TIMEOUT:-300}
+      
+#     ports:
+#       - "${APP_PORT:-8000}:8000"
+    
+#     volumes:
+#       - ./storage:/app/storage
+#       - ./temp:/app/temp
+#       - ./logs:/app/logs
+#       - ./gunicorn_config.py:/app/gunicorn_config.py:ro
+    
+#     depends_on:
+#       mysql:
+#         condition: service_healthy
+    
+#     networks:
+#       - boletas_network
+    
+#     healthcheck:
+#       #test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+#       interval: 30s
+#       timeout: 10s
+#       retries: 3
+#       start_period: 40s
+    
+
+#   # Nginx (opcional)
+#   nginx:
+#     image: nginx:alpine
+#     container_name: boletas_nginx
+#     restart: unless-stopped
+#     ports:
+#       - "${NGINX_PORT:-80}:80"
+#       - "${NGINX_SSL_PORT:-443}:443"
+#     volumes:
+#       - ./nginx.conf:/etc/nginx/nginx.conf:ro
+#       - ./storage:/app/storage:ro
+#       - ./ssl:/etc/nginx/ssl:ro
+#     depends_on:
+#       - web
+#     networks:
+#       - boletas_network
+#     healthcheck:
+#       test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+#       interval: 30s
+#       timeout: 10s
+#       retries: 3
+
+# volumes:
+#   mysql_data:
+#     driver: local
+
+# networks:
+#   boletas_network:
+#     driver: bridge
+#     ipam:
+#       config:
+#         - subnet: 172.20.0.0/16
+
+# ==============================================================================
+# BUILD DESDE WINDOWS PARA LINUX ARM64
+# ==============================================================================
+#
+# PREREQUISITOS EN WINDOWS:
+# --------------------------
+# 1. Docker Desktop instalado con WSL2
+# 2. BuildX habilitado (Settings > Docker Engine > "buildkit": true)
+#
+# OPCIÓN 1: Build Local (para testing)
+# -------------------------------------
+# # Habilitar buildx
+# docker buildx create --name multiarch --use
+# docker buildx inspect --bootstrap
+#
+# # Build para ARM64
+# docker buildx build --platform linux/arm64 -t boletas-app:arm64 --load .
+#
+# # Iniciar servicios
+# docker-compose up -d
+#
+# OPCIÓN 2: Build y Push a Registry
+# -----------------------------------
+# # Build multi-arquitectura y subir
+# docker buildx build \
+#     --platform linux/arm64,linux/amd64 \
+#     -t tu-usuario/boletas:latest \
+#     --push .
+#
+# # En servidor ARM64, usar imagen del registry
+# docker-compose pull
+# docker-compose up -d
+#
+# OPCIÓN 3: Exportar Imagen (sin registry)
+# -----------------------------------------
+# # Build y exportar
+# docker buildx build \
+#     --platform linux/arm64 \
+#     -t boletas-app:arm64 \
+#     --output type=docker,dest=boletas-arm64.tar \
+#     .
+#
+# # Comprimir
+# gzip boletas-arm64.tar
+#
+# # Transferir al servidor
+# scp boletas-arm64.tar.gz user@servidor-arm64:/tmp/
+#
+# # En servidor, cargar imagen
+# ssh user@servidor-arm64
+# docker load < /tmp/boletas-arm64.tar.gz
+# cd /ruta/proyecto
+# docker-compose up -d
+#
+# OPCIÓN 4: Git Push y Build Remoto (más simple)
+# -----------------------------------------------
+# # En Windows: commit y push
+# git add .
+# git commit -m "Update"
+# git push
+#
+# # En servidor ARM64: pull y build
+# ssh user@servidor-arm64
+# cd /ruta/proyecto
+# git pull
+# docker-compose up -d --build
+#
+# ==============================================================================
+# COMANDOS ÚTILES
+# ==============================================================================
+#
+# Ver arquitectura de imágenes:
+#   docker inspect boletas-app:latest | grep Architecture
+#
+# Build sin cache:
+#   docker-compose build --no-cache
+#
+# Ver logs:
+#   docker-compose logs -f web
+#
+# Ejecutar bash en contenedor:
+#   docker-compose exec web bash
+#
+# Backup MySQL:
+#   docker-compose exec mysql mysqldump -u root -p boletas_db > backup.sql
+#
+# Restaurar MySQL:
+#   docker-compose exec -T mysql mysql -u root -p boletas_db < backup.sql
+#
+# Ver uso de recursos:
+#   docker stats
+#
+# Limpiar todo:
+#   docker-compose down -v
+#   docker system prune -a
+#
+# ==============================================================================
+# TROUBLESHOOTING
+# ==============================================================================
+#
+# Error: "image with reference ... was found but does not match the specified platform"
+# → Solución: Hacer build con --platform correcto
+#
+# Error: "exec format error"
+# → Estás ejecutando imagen ARM64 en x86_64 o viceversa
+# → Solución: Verificar platform en docker-compose.yml
+#
+# Build muy lento desde Windows:
+# → Normal, QEMU emula ARM64
+# → Alternativa: Build en CI/CD o directamente en servidor ARM64
+#
+# MySQL no inicia:
+# → Verificar platform: debe coincidir con arquitectura del servidor
+# → Verificar permisos en volúmenes
+#
+# ==============================================================================
