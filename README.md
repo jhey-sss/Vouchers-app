@@ -1,10 +1,10 @@
-# 🚀 Guía Rápida de Instalación
+# Guía Rápida de Instalación
 
 ## Sistema de Gestión de Boletas v4.1
 
 ---
 
-## 🐧 Linux (Ubuntu/Debian/Raspberry Pi OS/ARM64)
+## Linux (Ubuntu/Debian/Raspberry Pi OS/ARM64)
 
 ### Instalación Automática (Recomendada)
 
@@ -83,7 +83,7 @@ sudo apt-get install -y mysql-client libmysqlclient-dev
 
 ---
 
-## 🪟 Windows
+## Windows
 
 ### Instalación Automática (Recomendada)
 
@@ -129,7 +129,7 @@ Si el script no funciona o prefieres instalar manualmente:
 
 **1. Python 3.11+**
 - Descargar: https://www.python.org/downloads/
-- ⚠️ Marcar "Add Python to PATH" durante instalación
+-  Marcar "Add Python to PATH" durante instalación
 
 **2. Tesseract OCR**
 - Descargar: https://github.com/UB-Mannheim/tesseract/wiki
@@ -157,7 +157,7 @@ Continuar con pasos 5-9 de arriba.
 
 ---
 
-## 🐳 Docker (Multiplataforma)
+## Docker (Multiplataforma)
 
 ### Opción 1: Docker Compose (Recomendado)
 
@@ -204,7 +204,7 @@ docker logs -f boletas
 
 ---
 
-## ✅ Verificar Instalación
+## Verificar Instalación
 
 ### Linux/Mac:
 
@@ -259,7 +259,7 @@ python -c "import cv2, pytesseract, PIL, numpy, lxml, flask, pymysql; print('✓
 
 ---
 
-## 🔧 Solución de Problemas Comunes
+## Solución de Problemas Comunes
 
 ### Error: "numpy version conflict with opencv"
 
@@ -333,7 +333,7 @@ DATABASE_URL=mysql+pymysql://boletas_user:tu_password@localhost/boletas_db
 
 ---
 
-## 🚀 Iniciar Aplicación
+## Iniciar Aplicación
 
 ### Desarrollo
 
@@ -358,16 +358,6 @@ waitress-serve --port=8000 app:app
 
 # Docker
 docker-compose up -d
-```
-
----
-
-## 📞 Soporte
-
-- **Issues:** https://github.com/tu-repo/boletas/issues
-- **Documentación:** https://github.com/tu-repo/boletas/wiki
-- **Email:** tu-email@ejemplo.com
-
----
+``
 
 **¡Feliz gestión de boletas! 🎉**
